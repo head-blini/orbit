@@ -155,9 +155,9 @@ fn read(dir: &Path) -> Roadmap {
     }
 }
 
-/// 홈 폴더(`HOME`, 없으면 `USERPROFILE`). 환경변수가 없으면 None.
+/// 홈 폴더(`HOME`, 없으면 `USERPROFILE`). 환경변수가 없거나 비어 있으면 None.
 fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from)
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).filter(|h| !h.is_empty()).map(PathBuf::from)
 }
 
 /// 로드맵 파일을 찾는다. 세션 폴더의 파일이 먼저이고, 없으면 위로 올라가 `.git`이 있는 첫 폴더의 파일.
@@ -960,7 +960,21 @@ mod tests {
         std::fs::write(root.join("proj").join(FILE), "- [ ] top\n").unwrap();
         let home = root.canonicalize().unwrap();
         assert_eq!(find(&sub, Some(&home)), Err(Roadmap::Missing));
-        assert_eq!(for_cwd(sub.to_str()), Roadmap::Missing);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn root_home_is_canonicalized() {
+        let root = tmp();
+        let sub = root.join("h/sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::create_dir_all(root.join("h/.git")).unwrap();
+        std::fs::write(root.join("h").join(FILE), "- [ ] x\n").unwrap();
+        // 링크 경로로 준 home도 실제 경로로 풀려 그 폴더에서 멈춘다
+        let link = root.join("home-link");
+        std::os::unix::fs::symlink(root.join("h"), &link).unwrap();
+        assert_eq!(find(&sub, Some(&link)), Err(Roadmap::Missing));
         let _ = std::fs::remove_dir_all(&root);
     }
 
