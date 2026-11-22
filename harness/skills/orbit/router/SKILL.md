@@ -32,7 +32,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 | 트랙 | 언제 | 순서 |
 |---|---|---|
-| quick | 버그 하나, 작은 수정, 파일 1~3개 | architect(간단 계획) → engineer → qa → (배운 것이 있으면) engineer가 `docs/solutions/<주제>.md` 기록 (로드맵 갱신은 그 engineer 태스크에 포함) (UI 수정이면 designer 시각 리뷰와 디자인 루프 추가). main 대비 문서만 바뀐 run은 qa를 생략할 수 있다: Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 done으로 쓴다 |
+| quick | 버그 하나, 작은 수정, 파일 1~3개 | architect(간단 계획) → engineer(로드맵 갱신 포함) → qa → (배운 것이 있으면) engineer가 `docs/solutions/<주제>.md` 기록 (UI 수정이면 designer 시각 리뷰와 디자인 루프 추가). main 대비 문서만 바뀐 run은 qa를 생략할 수 있다: Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 done으로 쓴다 |
 | standard | 일반 기능 | (researcher) → architect ⇄ plan-checker → engineer ×N → reviewer(최대 2명) → qa → librarian. 프로필·작업에 따라 designer·data·devops 추가 |
 | full | 새 프로젝트, 큰 기능, 보안 민감(인증·결제·개인정보·외부 입력·토큰·에이전트 설정) | 전체: (researcher) → product → designer/data(병렬) → architect ⇄ plan-checker → engineer ×N → reviewer 패널 → qa → security → devops(배포가 있을 때) → librarian |
 
@@ -43,7 +43,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - 담당: standard·full은 architect가 PLAN에 로드맵 태스크를 항상 넣는다(engineer가 맡고, librarian도 가능). quick은 하나뿐인 engineer 태스크에 포함한다. 문서만 바꾸는 run이면 그 문서 태스크에 포함한다.
   - 할 일: 끝낸 항목은 `[x]`로 바꾸고, 없는 항목은 추가한다. 파일이 없으면 묻지 않고 코드·문서를 보고 만든다.
   - 예외: 로드맵과 무관한 사소한 수정(오타·문구)은 건너뛴다. `ROADMAP.md`는 `*.md`이므로 quick 문서 전용 판정을 깨지 않는다.
-  - 미룸: 요구 추적표에서 범위 밖으로 뺀 요구는 기본으로 `- [ ]` 항목(나중에 할 일)으로 남긴다. 이미 있으면 다시 넣지 않는다. 사용자가 "안 한다"고 명시한 요구만 취소선(`- ~~항목~~ — 제외: 사용자 결정`)으로 적는다. 이 저장소의 일이 아닌 행(절차·답변·다른 저장소 일)은 넣지 않는다.
+  - 미룸: 요구 추적표에서 범위 밖으로 뺀 요구는 기본으로 `- [ ]` 항목(나중에 할 일)으로 남긴다. 이미 있으면 다시 넣지 않는다. 사용자가 "안 한다"고 명시한 요구만 취소선(`- ~~항목~~ — 제외(사용자 결정: 이유)`)으로 적는다. 이 규칙을 바꿀 때는 architect 로드맵 항목도 함께 고친다. 이 저장소의 일이 아닌 행(절차·답변·다른 저장소 일)은 넣지 않는다.
 - **[REQ]** 요구 추적표(product가 BRIEF에 쓰는 표) 적용 트랙.
   - full: 항상 적용한다. BRIEF 승인 질문에 N/M/K 줄을 붙인다(§4 [SCOPE]).
   - standard: 요청이 요구 문서(스펙·요구 목록)를 구현하라고 가리킬 때만 적용한다. 그때는 architect 전에 product를 부르고, N/M/K 줄은 PLAN 승인 질문에 붙인다(standard에는 BRIEF 승인이 없다).
