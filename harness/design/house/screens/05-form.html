@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 입력·설정 + 확인 창·알림 · 자동매매 — 고정 디자인 틀</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* 이 화면만의 배치. 값은 tokens.css 변수만. 켜고 끄기 줄·입력 줄·칸·고칠 곳·저장 줄·확인 창·알림은 tokens.css 부품 */
+.body { margin-top: var(--s-28); }
+
+/* 묶음 */
+.grp { margin-top: var(--s-64); }
+.rows { margin-top: var(--s-18); }
+
+/* 입력 줄 안 시간 막대 */
+.irow .win-wrap { grid-column: 1 / -1; margin-top: var(--s-14); }
+.win-wrap .bar { display: block; margin-top: 0; }
+
+.win-ax { position: relative; display: flex; justify-content: space-between; margin-top: var(--s-6); font-size: var(--fs-axis); color: var(--ink-3); }
+.win-top { position: relative; height: var(--s-22); font-size: var(--fs-axis); }
+.win-top .at { position: absolute; top: 0; transform: translateX(-50%); color: var(--ink); font-weight: var(--w-600); white-space: nowrap; }
+
+/* 매수 허용 종목 */
+.add { display: flex; align-items: flex-start; gap: var(--s-8) var(--s-12); flex-wrap: wrap; margin-top: var(--s-18); }
+.add label { flex: 0 0 100%; font-size: var(--fs-body); font-weight: var(--w-600); }
+.add .err { flex: 0 0 100%; text-align: left; }
+.add .btn { min-height: var(--ctl-touch); }
+.tk { margin-top: var(--s-20); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-32); }
+.tk li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-12); min-height: var(--s-56); border-top: 1px solid var(--hair); }
+.tk .nm { font-size: var(--fs-body); font-weight: var(--w-600); }
+.tk .nm small { margin-left: var(--s-6); font-size: var(--fs-sm); font-weight: var(--w-400); color: var(--ink-3); }
+.tk .new { margin-left: var(--s-8); font-size: var(--fs-sm); font-weight: var(--w-600); color: var(--ink); }
+
+/* 저장: 고칠 곳 모음과 저장 줄 위치 */
+.fix { margin-top: var(--s-56); }
+.save { margin-top: var(--s-56); }
+.fix + .save { margin-top: var(--s-16); }
+
+/* 변경 이력 (오른쪽 판단 재료) */
+.hist { margin-top: var(--s-18); }
+.hist li { padding: var(--s-14) 0; border-top: 1px solid var(--hair); }
+.hist .t { font-size: var(--fs-sm); color: var(--ink-3); }
+.hist .w { font-size: var(--fs-body); margin-top: var(--s-2); }
+.hist .w b { font-weight: var(--w-600); }
+
+/* 견본 메모 안 열린 모습 */
+.shots { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: var(--s-24) var(--s-48); align-items: start; margin-top: var(--s-20); }
+.shot-l { font-size: var(--fs-xs); color: var(--ink-3); margin-bottom: var(--s-8); }
+.shot-scrim { padding: var(--s-24); border-radius: var(--r); background: var(--scrim); }
+.shot-cf { padding: var(--s-28); border-radius: var(--r); background: var(--bg); }
+.doc .row .btn { background: var(--bg); }
+.shot-toasts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-12); }
+
+@media (max-width: 1099px) {
+  .side { margin-top: var(--s-72); }
+}
+@media (max-width: 767px) {
+  .body { margin-top: var(--s-20); }
+  .grp { margin-top: var(--s-56); }
+  .tk { grid-template-columns: minmax(0, 1fr); }
+  .side { margin-top: var(--s-64); }
+  .shots { grid-template-columns: minmax(0, 1fr); }
+  .shot-cf { padding: var(--s-20); }
+}
+</style>
+</head>
+<body>
+<div class="sample"><div class="wrap"><b>샘플 데이터</b> · 실제 계좌·설정이 아니에요<a href="../index.html">틀 목차</a></div></div>
+
+<header class="wrap top">
+  <p class="brand">자동매매<span>모의투자 · Alpaca 모의 계좌</span></p>
+  <nav class="menu" aria-label="주 메뉴">
+    <a href="02-dashboard.html">대시보드</a>
+    <a href="#" aria-current="page">매매 규칙</a>
+    <a href="#">주문 내역</a>
+  </nav>
+  <div class="top-end"><p class="clock"><span class="d">11월 20일 금요일 · </span><b>뉴욕 14:32</b> · 장 열림</p></div>
+</header>
+
+<main class="wrap">
+  <section class="status" aria-labelledby="pg-h">
+    <h1 id="pg-h">매매 규칙</h1>
+  </section>
+
+  <div class="cols body">
+    <div>
+      <section class="run" id="run" data-tone="ok" aria-labelledby="run-h">
+        <div>
+          <h2 class="nm" id="run-h"></h2>
+          <p class="note" id="run-note"></p>
+        </div>
+        <button type="button" class="btn" id="run-btn"></button>
+      </section>
+
+      <form id="form" novalidate aria-label="매매 규칙">
+        <section class="grp" aria-labelledby="g-loss">
+          <h2 class="sec-h" id="g-loss">손실 한도</h2>
+          <p class="sub-h">초과 시 신규 매수를 중지해요. 손절·매도 주문은 계속 나가요.</p>
+          <div class="rows" id="rows-loss"></div>
+        </section>
+
+        <section class="grp" aria-labelledby="g-ord">
+          <h2 class="sec-h" id="g-ord">주문 한도 · 매수 가능 시간</h2>
+          <div class="rows" id="rows-ord"></div>
+          <div id="rows-time"></div>
+        </section>
+
+        <section class="grp" aria-labelledby="g-tk">
+          <h2 class="sec-h" id="g-tk">매수 허용 종목</h2>
+          <p class="sub-h">목록 외 종목은 매수하지 않아요. 삭제해도 보유 종목은 매도하지 않아요.</p>
+          <div class="add">
+            <label for="tk-in">종목 추가</label>
+            <span class="field code" id="tk-field"><input id="tk-in" autocomplete="off" spellcheck="false" placeholder="종목 코드 (예: AMZN)" aria-describedby="tk-err"></span>
+            <button type="button" class="btn" id="tk-add">추가</button>
+            <p class="err" id="tk-err" hidden></p>
+          </div>
+          <ul class="tk" id="tk" aria-label="매수 허용 종목 목록"></ul>
+        </section>
+
+        <div class="fix" id="fix" role="alert" tabindex="-1" hidden></div>
+        <div class="save">
+          <button type="submit" class="btn btn-primary" id="save">저장</button>
+          <button type="button" class="btn" id="undo">되돌리기</button>
+          <p class="say" id="say" aria-live="polite"></p>
+        </div>
+      </form>
+    </div>
+
+    <section class="side" aria-labelledby="hist-h">
+      <h2 class="sec-h" id="hist-h">변경 이력</h2>
+      <p class="sub-h">최근 30일 · 최신순</p>
+      <ol class="hist" id="hist"></ol>
+    </section>
+  </div>
+
+  <footer class="foot"><span>자동매매 · 모의투자</span><span>규칙 변경은 다음 주문부터 적용 · 뉴욕 시각</span></footer>
+</main>
+
+<!-- 확인 창: showModal()로 뒤를 막고 Esc로 닫힌다 -->
+<dialog class="cf" id="cf" aria-labelledby="cf-h" aria-describedby="cf-d">
+  <div class="cf-box">
+    <h2 id="cf-h">자동매매를 중지할까요?</h2>
+    <p id="cf-d">중지하면 신규 주문을 내지 않아요. 다시 시작할 때까지 유지돼요.</p>
+    <ul>
+      <li>설정된 손절 주문 <b>6건</b>은 유지되어 손절가 도달 시 체결돼요</li>
+      <li>미체결 주문 <b>2건</b>은 아래에서 선택하세요</li>
+    </ul>
+    <label class="chk"><input type="checkbox" id="cf-cancel">미체결 주문 2건도 취소</label>
+    <div class="cf-act">
+      <button type="button" class="btn" id="cf-no">계속 실행</button>
+      <button type="button" class="btn btn-primary" id="cf-yes">중지</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<section class="doc" aria-labelledby="doc-h">
+  <div class="wrap">
+    <h2 id="doc-h">견본 메모 · 05 입력·설정 + 확인 창·알림</h2>
+    <p>02와 같은 껍데기·가는 선 줄. 입력 칸은 테두리 한 겹(그림자 없음), 단위는 칸 안, 범위는 칸 아래. 오류는 칸 아래 갈색 글자로 말하고, 저장을 누르면 고칠 곳을 회색 면에 모은다. 자동매매 켜고 끄기는 저장 없이 바로, 멈출 때만 확인 창.</p>
+    <div class="row"><span>화면 상태</span><div class="seg on-white" id="sw-state" role="group" aria-label="화면 상태 바꿔 보기"></div></div>
+    <div class="row"><span>열어 보기</span>
+      <button type="button" class="btn" id="open-cf">중지 확인 창</button>
+      <button type="button" class="btn" id="open-ok">저장됨 알림</button>
+      <button type="button" class="btn" id="open-fail">저장 실패</button>
+    </div>
+    <div class="shots" inert>
+      <div>
+        <p class="shot-l">확인 창 열린 모습 (뒤는 가림막)</p>
+        <div class="shot-scrim"><div class="shot-cf cf-box" id="shot-cf"></div></div>
+      </div>
+      <div>
+        <p class="shot-l">짧은 알림 · 화면 아래 가운데, 5초 뒤 사라짐(마우스를 올리면 멈춤)</p>
+        <div class="shot-toasts">
+          <div class="toast-in"><b>매매 규칙을 저장했어요</b><span>다음 주문부터 적용돼요</span></div>
+          <div class="toast-in"><b>자동매매를 중지했어요</b><span>손절 주문은 유지돼요</span></div>
+          <div class="toast-in"><b>변경 사항을 되돌렸어요</b></div>
+        </div>
+      </div>
+    </div>
+    <details>
+      <summary>숫자 목록과 각 쓰임</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>숫자</th><th>자리</th><th>보고 뭘 하나</th></tr></thead>
+        <tbody>
+          <tr><td>뉴욕 14:32 · 장 열림</td><td class="k">상단 바</td><td>지금 바꾸면 장중에 바로 영향이 있는지 본다. 저장한 규칙은 다음 주문부터.</td></tr>
+          <tr><td>11월 20일 09:12부터</td><td class="k">자동매매 줄</td><td>얼마나 오래 실행(중지)되어 있었는지. 중지된 줄 모르고 지나가지 않게.</td></tr>
+          <tr><td>손실 한도 % 세 칸</td><td class="k">손실 한도</td><td>일·주간·월간 중 어디서 신규 매수를 중지할지 정한다. 02 한도 줄이 이 값을 쓴다.</td></tr>
+          <tr><td>0.5–5.0% · 0.1 단위</td><td class="k">칸 아래 범위</td><td>입력할 수 있는 값을 미리 안다. 넘으면 저장되지 않는다.</td></tr>
+          <tr><td>기존 2.0</td><td class="k">바꾼 칸 아래</td><td>저장 전에 무엇을 얼마나 바꿨는지 칸 옆에서 바로 본다. 따로 비교 표를 두지 않는다.</td></tr>
+          <tr><td>일 주문 한도 · 일 신규 매수</td><td class="k">주문 한도</td><td>하루에 너무 많이 매매하지 않게 상한을 둔다. 02 "2건 남음"의 기준.</td></tr>
+          <tr><td>09:45–15:30</td><td class="k">매수 가능 시간</td><td>장 시작·마감 직후 변동성 구간을 피할 시간을 정한다. 막대로 정규장(09:30–16:00) 안 위치를 본다.</td></tr>
+          <tr><td>변경 N건</td><td class="k">저장 줄</td><td>저장하면 몇 군데가 바뀌는지. 0이면 저장 버튼이 꺼진다.</td></tr>
+          <tr><td>입력 오류 N건</td><td class="k">저장 위 회색 면</td><td>저장이 왜 안 됐는지, 어느 칸으로 가야 하는지. 눌러서 그 칸으로 간다.</td></tr>
+          <tr><td>손절 주문 6건 · 미체결 주문 2건</td><td class="k">중지 확인 창</td><td>중지해도 남는 주문을 알고, 미체결 주문까지 취소할지 정한다.</td></tr>
+          <tr><td>변경 시각 · 전→후 값</td><td class="k">변경 이력</td><td>최근 손익이 바뀐 이유가 규칙 변경인지 확인한다.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>자리별 규칙</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>자리</th><th>이렇게 한다</th></tr></thead>
+        <tbody>
+          <tr><td>입력 줄</td><td>왼쪽 이름(15px 굵게) + 한 줄 설명, 오른쪽 칸. 이름은 &lt;label for&gt;로 칸에 잇고, 설명·범위·오류는 aria-describedby로 잇는다. 좁은 폭에서는 위아래로 쌓는다.</td></tr>
+          <tr><td>입력 칸</td><td>높이 44px, 테두리 한 겹 --field-line, 모서리 7px, 그림자 없음. 값은 17px 굵게, 숫자는 오른쪽 정렬. 단위(%, 건, 회)는 칸 안 오른쪽 회색, 범위는 칸 아래.</td></tr>
+          <tr><td>오류</td><td>칸을 떠날 때와 저장할 때 검사. 칸 테두리 갈색 + 칸 아래 갈색 글자 "1–20건 사이로 입력해 주세요". 색만으로 말하지 않는다. 저장을 누르면 위에 회색 면으로 입력 오류 모음, 눌러서 그 칸으로.</td></tr>
+          <tr><td>저장</td><td>진한 버튼 하나. 바꾼 곳이 없으면 꺼짐. 누르면 "저장하는 중…"으로 꺼졌다가 알림. 실패는 알림이 아니라 저장 줄에 갈색 글자로 남긴다(사라지면 안 되니까).</td></tr>
+          <tr><td>바로 적용되는 것</td><td>켜고 끄기처럼 저장 없이 바로 바뀌는 것은 입력 묶음 밖, 맨 위에 둔다. 위험한 쪽(중지)은 회색 면 + 갈색 글자 버튼(.btn-risk)이고, 누르면 확인 창에서 진한 버튼으로 실행한다.</td></tr>
+          <tr><td>확인 창</td><td>질문 제목("…중지할까요?") + 무엇이 남고 무엇이 바뀌는지. 버튼은 동작 이름으로("중지", "계속 실행"). 처음 포커스는 안전한 쪽. Esc·가림막 누르기로 닫히고, 닫히면 연 버튼으로 포커스가 돌아간다.</td></tr>
+          <tr><td>짧은 알림</td><td>화면 아래 가운데, 진한 면 + 흰 글자, 모서리 10px. 굵은 결과 한 줄 + 보통 굵기 덧말. 5초 뒤 사라지고 마우스·포커스가 있으면 멈춘다. 버튼을 넣지 않는다.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var STATE = ['edit', 'clean', 'loading'].indexOf(q.get('state')) >= 0 ? q.get('state') : 'edit';
+
+  function $(id) { return document.getElementById(id); }
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+
+  /* ---------- 샘플 데이터 ---------- */
+  var NUM = [
+    { id: 'day',    box: 'rows-loss', name: '일 손실 한도',   u: '%',  min: 0.5, max: 5,  dec: 1, orig: 2.0, edit: '1.5', help: '당일 계좌 손실률이 한도에 닿으면 그날 신규 매수를 중지해요.' },
+    { id: 'week',   box: 'rows-loss', name: '주간 손실 한도',  u: '%',  min: 1,   max: 10, dec: 1, orig: 5.0, help: '초과 시 다음 주 월요일까지 신규 매수를 중지해요.' },
+    { id: 'month',  box: 'rows-loss', name: '월간 손실 한도',  u: '%',  min: 2,   max: 15, dec: 1, orig: 8.0, help: '초과 시 다음 달 1일까지 신규 매수를 중지해요.' },
+    { id: 'orders', box: 'rows-ord',  name: '일 주문 한도',   u: '건', min: 1,   max: 20, dec: 0, orig: 10,  edit: '25', help: '매수·매도 주문 합계예요. 손절 주문은 제외해요.' },
+    { id: 'buys',   box: 'rows-ord',  name: '일 신규 매수',   u: '회', min: 0,   max: 10, dec: 0, orig: 3,   help: '0이면 신규 매수 없이 보유 종목만 관리해요.' }
+  ];
+  var TIME = { orig: ['09:45', '15:30'] };
+  var KNOWN = { AAPL: '애플', MSFT: '마이크로소프트', SPY: 'S&P 500 ETF', XOM: '엑슨모빌', JPM: 'JP모건', UNH: '유나이티드헬스', KO: '코카콜라', NVDA: '엔비디아',
+                ARKK: 'ARK 이노베이션 ETF', AMZN: '아마존', GOOGL: '알파벳', QQQ: '나스닥 100 ETF', META: '메타', COST: '코스트코' };
+  var TK_ORIG = ['AAPL', 'MSFT', 'SPY', 'XOM', 'JPM', 'UNH', 'KO', 'NVDA'];
+  var tk = TK_ORIG.slice();
+  var HIST = [
+    { t: '11월 20일 09:12', w: [h('b', null, '자동매매 시작')] },
+    { t: '11월 18일 16:05', w: ['일 손실 한도 ', h('b', null, '2.5% → 2.0%')] },
+    { t: '11월 14일 10:40', w: ['매수 허용 종목에 ', h('b', null, '엑슨모빌'), ' 추가'] },
+    { t: '11월 3일 21:18', w: ['매수 시작 시각 ', h('b', null, '09:35 → 09:45')] }
+  ];
+  var running = true, since = '11월 20일 09:12';
+
+  function fmtN(n, d) { return n.toFixed(d); }
+  function rangeText(f) { return fmtN(f.min, f.dec) + '–' + fmtN(f.max, f.dec) + f.u + (f.dec ? ' · 0.1 단위' : ''); }
+
+  /* ---------- 숫자 칸 ---------- */
+  var refs = {};
+  NUM.forEach(function (f) {
+    var inId = 'f-' + f.id;
+    var input = h('input', { id: inId, inputmode: f.dec ? 'decimal' : 'numeric', autocomplete: 'off', 'aria-describedby': inId + '-r ' + inId + '-e ' + inId + '-h' });
+    var field = h('span', { class: 'field' }, input, h('span', { class: 'u', 'aria-hidden': 'true' }, f.u));
+    var rng = h('p', { class: 'rng', id: inId + '-r' });
+    var err = h('p', { class: 'err', id: inId + '-e', hidden: true });
+    $(f.box).append(h('div', { class: 'irow' },
+      h('label', { for: inId }, f.name), h('p', { class: 'note', id: inId + '-h' }, f.help),
+      h('div', { class: 'ctl' }, field, rng, err)));
+    refs[f.id] = { f: f, input: input, field: field, rng: rng, err: err };
+    input.value = fmtN(f.orig, f.dec);
+    input.addEventListener('input', function () { if (!err.hidden) check(f.id); update(); });
+    input.addEventListener('blur', function () { check(f.id); update(); });
+  });
+  function parse(f, s) {
+    s = String(s).trim().replace(',', '.');
+    if (!s) return { e: '값을 입력해 주세요. ' + rangeText(f).split(' ·')[0] + ' 사이예요.' };
+    if (!/^\d+(\.\d+)?$/.test(s)) return { e: '숫자만 입력해 주세요.' };
+    var dp = (s.split('.')[1] || '').length;
+    if (!f.dec && dp) return { e: '정수로 입력해 주세요.' };
+    if (dp > f.dec) return { e: '0.1 단위로 입력해 주세요.' };
+    var n = +s;
+    if (n < f.min || n > f.max) return { e: fmtN(f.min, f.dec) + '–' + fmtN(f.max, f.dec) + f.u + ' 사이로 입력해 주세요.' };
+    return { v: n };
+  }
+  function setErr(r, msg) {
+    r.err.hidden = !msg; r.err.textContent = msg ? '× ' + msg : '';
+    if (msg) { r.field.setAttribute('data-bad', ''); r.input.setAttribute('aria-invalid', 'true'); }
+    else { r.field.removeAttribute('data-bad'); r.input.removeAttribute('aria-invalid'); }
+  }
+  function check(id) {
+    if (id === 'time') return checkTime();
+    var r = refs[id], p = parse(r.f, r.input.value); setErr(r, p.e); return !p.e;
+  }
+
+  /* ---------- 매수 가능 시간 ---------- */
+  var tIn = [h('input', { id: 'f-t0', inputmode: 'numeric', autocomplete: 'off', 'aria-describedby': 'f-t-r f-t-e f-t-h' }),
+             h('input', { id: 'f-t1', inputmode: 'numeric', autocomplete: 'off', 'aria-describedby': 'f-t-r f-t-e f-t-h' })];
+  var tField = [h('span', { class: 'field time' }, tIn[0]), h('span', { class: 'field time' }, tIn[1])];
+  var tRng = h('p', { class: 'rng', id: 'f-t-r' }), tErr = h('p', { class: 'err', id: 'f-t-e', hidden: true });
+  var winI = h('i'), winNow = h('span', { class: 'now' });
+  var win = h('span', { class: 'bar win', role: 'img' }, winI, winNow);
+  $('rows-time').append(h('div', { class: 'irow', role: 'group', 'aria-labelledby': 'f-t-l' },
+    h('p', { class: 'nm', id: 'f-t-l' }, '매수 가능 시간'),
+    h('p', { class: 'note', id: 'f-t-h' }, '장 시작·마감 직후 변동성 구간을 피해요. 손절·매도 주문은 장 마감까지 나가요.'),
+    h('div', { class: 'ctl' },
+      h('div', { class: 'pair' }, h('label', { for: 'f-t0', class: 'vh' }, '시작 시각'), tField[0], h('span', { 'aria-hidden': 'true' }, '–'),
+        h('label', { for: 'f-t1', class: 'vh' }, '종료 시각'), tField[1]),
+      tRng, tErr),
+    h('div', { class: 'win-wrap' },
+      h('div', { class: 'win-top', 'aria-hidden': 'true' }, h('span', { class: 'at', style: 'left:' + ((872 - 570) / 390 * 100) + '%' }, '현재 14:32')),
+      win, h('div', { class: 'win-ax', 'aria-hidden': 'true' }, h('span', null, '09:30 장 시작'), h('span', null, '16:00 장 마감')))));
+  tIn[0].value = TIME.orig[0]; tIn[1].value = TIME.orig[1];
+  tIn.forEach(function (x) {
+    x.addEventListener('input', function () { if (!tErr.hidden) checkTime(); update(); });
+    x.addEventListener('blur', function () { checkTime(); update(); });
+  });
+  function mins(s) { var m = /^(\d{1,2}):?(\d{2})$/.exec(String(s).trim()); if (!m) return null; var a = +m[1], b = +m[2]; if (b > 59) return null; return a * 60 + b; }
+  function hm(m) { var a = Math.floor(m / 60), b = m % 60; return (a < 10 ? '0' : '') + a + ':' + (b < 10 ? '0' : '') + b; }
+  function checkTime() {
+    var a = mins(tIn[0].value), b = mins(tIn[1].value), msg = '';
+    if (a == null || b == null) msg = '시각은 09:45 형식으로 입력해 주세요.';
+    else if (a < 570 || b > 960) msg = '정규장 09:30–16:00 안으로 입력해 주세요.';
+    else if (a >= b) msg = '종료 시각을 시작 시각보다 늦게 입력해 주세요.';
+    tErr.hidden = !msg; tErr.textContent = msg ? '× ' + msg : '';
+    tField.forEach(function (f, i) { if (msg) { f.setAttribute('data-bad', ''); tIn[i].setAttribute('aria-invalid', 'true'); } else { f.removeAttribute('data-bad'); tIn[i].removeAttribute('aria-invalid'); } });
+    return !msg;
+  }
+  function drawWin() {
+    var a = mins(tIn[0].value), b = mins(tIn[1].value), ok = a != null && b != null && a < b && a >= 570 && b <= 960;
+    var at = function (m) { return ((m - 570) / 390 * 100) + '%'; };
+    winI.style.left = ok ? at(a) : '0'; winI.style.width = ok ? ((b - a) / 390 * 100) + '%' : '0';
+    winNow.style.left = at(872);
+    win.setAttribute('aria-label', ok ? '정규장 09:30–16:00 중 매수 가능 시간 ' + hm(a) + '–' + hm(b) + ', 현재 14:32' : '매수 가능 시간을 다시 입력해 주세요');
+  }
+
+  /* ---------- 매수 허용 종목 ---------- */
+  function renderTk(focusAfter) {
+    var ul = clear($('tk'));
+    if (!tk.length) { ul.append(h('li', null, h('p', { class: 'note' }, '허용 종목이 없어요. 신규 매수를 하지 않아요.'))); return; }
+    tk.forEach(function (s, i) {
+      var isNew = TK_ORIG.indexOf(s) < 0;
+      ul.append(h('li', null,
+        h('span', { class: 'nm' }, KNOWN[s], h('small', null, s), isNew ? h('span', { class: 'new' }, '· 추가됨') : null),
+        h('button', { type: 'button', class: 'btn', 'aria-label': KNOWN[s] + ' 삭제', onclick: function () {
+          tk.splice(i, 1); renderTk(i); update(); toast(KNOWN[s] + ' 삭제했어요', '저장 후 적용돼요');
+        } }, '삭제')));
+    });
+    if (focusAfter != null) {
+      var btns = ul.querySelectorAll('button'); var b = btns[Math.min(focusAfter, btns.length - 1)];
+      (b || $('tk-in')).focus();
+    }
+  }
+  function addTk() {
+    var inp = $('tk-in'), s = inp.value.trim().toUpperCase(), msg = '';
+    if (!s) msg = '종목 코드를 입력해 주세요.';
+    else if (!/^[A-Z.]{1,6}$/.test(s)) msg = '영문 종목 코드로 입력해 주세요. 예: AMZN';
+    else if (!KNOWN[s]) msg = '종목 코드를 찾을 수 없어요: ' + s;
+    else if (tk.indexOf(s) >= 0) msg = KNOWN[s] + '은(는) 이미 목록에 있어요.';
+    var err = $('tk-err'); err.hidden = !msg; err.textContent = msg ? '× ' + msg : '';
+    if (msg) { $('tk-field').setAttribute('data-bad', ''); inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+    $('tk-field').removeAttribute('data-bad'); inp.removeAttribute('aria-invalid');
+    tk.push(s); inp.value = ''; renderTk(); update(); inp.focus();
+  }
+  $('tk-add').addEventListener('click', addTk);
+  $('tk-in').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addTk(); } });
+  $('tk-in').addEventListener('input', function () { if (!$('tk-err').hidden) { $('tk-err').hidden = true; $('tk-field').removeAttribute('data-bad'); this.removeAttribute('aria-invalid'); } });
+
+  /* ---------- 바뀐 곳 · 저장 ---------- */
+  var saving = false, failNext = false, savedAt = null;
+  function changes() {
+    var list = [];
+    NUM.forEach(function (f) {
+      var r = refs[f.id], p = parse(f, r.input.value);
+      var same = !p.e && p.v === f.orig;
+      r.rng.textContent = '';
+      r.rng.append(rangeText(f));
+      if (!same) { r.rng.append(' · 기존 ', h('b', null, fmtN(f.orig, f.dec))); list.push(f.name); }
+    });
+    var tSame = mins(tIn[0].value) === mins(TIME.orig[0]) && mins(tIn[1].value) === mins(TIME.orig[1]);
+    tRng.textContent = ''; tRng.append('뉴욕 시각 · 정규장 09:30–16:00');
+    if (!tSame) { tRng.append(' · 기존 ', h('b', null, TIME.orig.join('–'))); list.push('매수 가능 시간'); }
+    if (tk.join() !== TK_ORIG.join()) list.push('매수 허용 종목');
+    return list;
+  }
+  function update() {
+    drawWin();
+    var n = changes().length, say = clear($('say'));
+    say.removeAttribute('data-tone');
+    $('save').disabled = saving || n === 0;
+    $('undo').disabled = saving || n === 0;
+    if (saving) { say.append('저장하는 중…'); return; }
+    if (failNext === 'shown') { say.setAttribute('data-tone', 'stop'); say.append('× 저장 실패 · 서버에 연결할 수 없어요. 입력한 값은 유지되니 다시 저장해 주세요.'); return; }
+    if (n) say.append('변경 ', h('b', null, n + '건'), ' · 저장 시 다음 주문부터 적용');
+    else say.append(savedAt ? savedAt + ' 저장됨 · 변경 사항 없음' : '변경 사항 없음');
+  }
+  function showFix(bad) {
+    var fix = $('fix');
+    if (!bad.length) { fix.hidden = true; return; }
+    clear(fix).append(h('h3', null, '입력 오류 ' + bad.length + '건'),
+      h('ul', null, bad.map(function (b) { return h('li', null, h('a', { class: 'btn-text', href: '#' + b[1], onclick: function (e) { e.preventDefault(); $(b[1]).focus(); } }, b[0])); })));
+    fix.hidden = false; fix.focus();
+  }
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var bad = [];
+    NUM.forEach(function (f) { if (!check(f.id)) bad.push([f.name, 'f-' + f.id]); });
+    if (!checkTime()) bad.push(['매수 가능 시간', 'f-t0']);
+    showFix(bad);
+    if (bad.length) { update(); return; }
+    saving = true; update(); $('save').textContent = '저장하는 중…';
+    setTimeout(function () {
+      saving = false; $('save').textContent = '저장';
+      if (failNext) { failNext = 'shown'; update(); return; }
+      var names = changes();
+      NUM.forEach(function (f) { var p = parse(f, refs[f.id].input.value); f.orig = p.v; refs[f.id].input.value = fmtN(p.v, f.dec); });
+      TIME.orig = [hm(mins(tIn[0].value)), hm(mins(tIn[1].value))]; tIn[0].value = TIME.orig[0]; tIn[1].value = TIME.orig[1];
+      TK_ORIG = tk.slice();
+      savedAt = '14:32';
+      HIST.unshift({ t: '11월 20일 14:32', w: [h('b', null, names.join(', ')), ' 변경'] }); renderHist();
+      renderTk(); update();
+      toast('매매 규칙을 저장했어요', '다음 주문부터 적용돼요');
+    }, 900);
+  });
+  $('undo').addEventListener('click', function () {
+    NUM.forEach(function (f) { refs[f.id].input.value = fmtN(f.orig, f.dec); setErr(refs[f.id], ''); });
+    tIn[0].value = TIME.orig[0]; tIn[1].value = TIME.orig[1]; checkTime();
+    tk = TK_ORIG.slice(); renderTk(); $('fix').hidden = true; failNext = false;
+    update(); toast('변경 사항을 되돌렸어요');
+    $('save').focus();
+  });
+
+  /* ---------- 변경 이력 ---------- */
+  function renderHist() {
+    var ol = clear($('hist'));
+    HIST.forEach(function (x) { ol.append(h('li', null, h('p', { class: 't' }, x.t), h('p', { class: 'w' }, x.w))); });
+  }
+
+  /* ---------- 자동매매 켜고 끄기 ---------- */
+  function renderRun() {
+    var r = $('run');
+    r.setAttribute('data-tone', running ? 'ok' : 'stop');
+    $('run-h').textContent = running ? '자동매매 실행 중' : '자동매매 중지';
+    $('run-note').textContent = running ? since + '부터 · 중지하면 신규 주문이 즉시 멈춰요' : since + '부터 · 손절 주문은 유지 중';
+    var b = $('run-btn'); b.textContent = running ? '중지' : '다시 시작'; b.className = running ? 'btn btn-risk' : 'btn btn-primary';
+  }
+  $('run-btn').addEventListener('click', function () {
+    if (running) { openCf(this); return; }
+    running = true; since = '11월 20일 14:32'; renderRun(); HIST.unshift({ t: '11월 20일 14:32', w: [h('b', null, '자동매매 재시작')] }); renderHist();
+    toast('자동매매를 다시 시작했어요', '매매 규칙에 따라 주문해요');
+  });
+
+  /* ---------- 확인 창: 포커스 가둠 · Esc 닫기 · 돌아갈 곳 ---------- */
+  var cf = $('cf'), opener = null;
+  function openCf(from) {
+    opener = from || document.activeElement;
+    $('cf-cancel').checked = false;
+    if (cf.showModal) cf.showModal(); else cf.setAttribute('open', '');
+    $('cf-no').focus();
+  }
+  function closeCf() { if (cf.open) cf.close(); }
+  cf.addEventListener('close', function () { if (opener && opener.focus) opener.focus(); });
+  cf.addEventListener('cancel', function () { /* Esc: 기본 동작으로 닫힘 */ });
+  cf.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeCf(); return; }
+    if (e.key !== 'Tab') return;
+    var f = cf.querySelectorAll('button, input'), first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  cf.addEventListener('click', function (e) { if (e.target === cf) closeCf(); });
+  $('cf-no').addEventListener('click', closeCf);
+  $('cf-yes').addEventListener('click', function () {
+    var also = $('cf-cancel').checked;
+    running = false; since = '11월 20일 14:32'; renderRun();
+    HIST.unshift({ t: '11월 20일 14:32', w: [h('b', null, '자동매매 중지'), also ? ' · 미체결 2건 취소' : ''] }); renderHist();
+    opener = $('run-btn'); closeCf();
+    toast('자동매매를 중지했어요', also ? '미체결 주문 2건도 취소했어요' : '손절 주문은 유지돼요');
+  });
+
+  /* ---------- 짧은 알림 ---------- */
+  var tEl = $('toast'), tTimer = null;
+  function toast(main, extra) {
+    clearTimeout(tTimer); clear(tEl);
+    tEl.style.setProperty('--dock', document.querySelector('.save').offsetHeight + 'px');
+    tEl.append(h('div', { class: 'toast-in' }, h('b', null, main), extra ? h('span', null, extra) : null));
+    arm();
+  }
+  function arm() { clearTimeout(tTimer); tTimer = setTimeout(function () { clear(tEl); }, 5000); }
+  tEl.addEventListener('mouseenter', function () { clearTimeout(tTimer); });
+  tEl.addEventListener('mouseleave', function () { if (tEl.firstChild) arm(); });
+
+  /* ---------- 견본 메모: 상태 바꾸기 · 열어 보기 · 열린 모습 ---------- */
+  var sw = $('sw-state');
+  [['edit', '편집 중'], ['clean', '변경 없음'], ['loading', '불러오는 중']].forEach(function (x) {
+    sw.append(h('a', { href: '?state=' + x[0], 'aria-current': x[0] === STATE ? 'true' : null }, x[1]));
+  });
+  $('open-cf').addEventListener('click', function () { if (!running) { running = true; renderRun(); } openCf(this); });
+  $('open-ok').addEventListener('click', function () { toast('매매 규칙을 저장했어요', '다음 주문부터 적용돼요'); });
+  $('open-fail').addEventListener('click', function () {
+    failNext = true; $('save').scrollIntoView({ block: 'center' });
+    if ($('save').disabled) { refs.day.input.value = '1.5'; update(); }
+    $('form').requestSubmit ? $('form').requestSubmit() : $('save').click();
+  });
+  /* 열린 모습 견본: 확인 창 내용을 복제(id 지움, inert라 누를 수 없음) */
+  var copy = cf.querySelector('.cf-box').cloneNode(true);
+  copy.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+  while (copy.firstChild) $('shot-cf').appendChild(copy.firstChild);
+
+  /* ---------- 처음 상태 ---------- */
+  renderRun(); renderTk(); renderHist();
+  if (STATE === 'edit') {
+    NUM.forEach(function (f) { if (f.edit) refs[f.id].input.value = f.edit; });
+    check('orders');
+  }
+  update();
+  if (STATE === 'loading') {
+    $('form').setAttribute('aria-busy', 'true');
+    Object.keys(refs).forEach(function (k) { var r = refs[k]; r.field.replaceWith(h('span', { class: 'sk', style: 'width:148px;height:44px' })); r.rng.replaceWith(h('span', { class: 'sk', style: 'width:120px' })); });
+    tField.forEach(function (f) { f.replaceWith(h('span', { class: 'sk', style: 'width:96px;height:44px' })); });
+    clear($('tk')).append(h('li', null, h('span', { class: 'sk', style: 'width:180px' })), h('li', null, h('span', { class: 'sk', style: 'width:140px' })), h('li', null, h('span', { class: 'sk', style: 'width:160px' })));
+    ['save', 'undo', 'tk-add', 'run-btn'].forEach(function (id) { $(id).disabled = true; });
+    $('tk-in').disabled = true;
+    $('run').removeAttribute('data-tone'); $('run').setAttribute('aria-busy', 'true');
+    clear($('run-h')).append(h('span', { class: 'sk', style: 'width:160px;height:18px' }));
+    clear($('run-note')).append(h('span', { class: 'sk', style: 'width:240px' }));
+    add(clear($('hist')), [200, 160, 220].map(function (w) { return h('li', null, h('span', { class: 'sk', style: 'width:' + w + 'px' })); }));
+    clear($('say')).append('규칙을 불러오는 중…');
+  }
+})();
+</script>
+</body>
+</html>

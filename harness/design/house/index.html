@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고정 디자인 틀 — 목차</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* 이 화면만의 배치. 값은 tokens.css 변수만 */
+.intro { margin-top: var(--s-56); max-width: 60ch; }
+.intro p { margin-top: var(--s-10); color: var(--ink-3); }
+.toc { margin-top: var(--s-48); }
+.toc li { display: grid; grid-template-columns: var(--s-48) minmax(0, 1fr); gap: var(--s-4) var(--s-16); align-items: baseline; padding: var(--s-16) 0; border-top: 1px solid var(--hair); }
+.toc .no { color: var(--ink-3); font-weight: var(--w-600); }
+.toc .nm { font-size: var(--fs-lg); font-weight: var(--w-700); letter-spacing: var(--tr-tight); }
+.toc a.nm { text-decoration: underline; text-decoration-color: var(--chart-base); text-decoration-thickness: 1px; text-underline-offset: var(--s-4); }
+@media (hover: hover) { .toc a.nm:hover { text-decoration-color: var(--ink); } }
+.toc .d { grid-column: 2; font-size: var(--fs-md); color: var(--ink-3); }
+.toc a.nm { justify-self: start; }
+.more { margin-top: var(--s-48); display: flex; gap: var(--s-8); flex-wrap: wrap; }
+@media (max-width: 767px) {
+  .intro { margin-top: var(--s-36); }
+  .toc li { grid-template-columns: var(--s-28) minmax(0, 1fr); gap: var(--s-2) var(--s-10); }
+}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <p class="brand">고정 디자인 틀<span>내 도구 공통 · 밝은 화면</span></p>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="h">
+    <h1 class="sec-h" id="h">기준 화면 8장</h1>
+    <p>자동매매·취약점 점검·개발 도구가 같은 생김새를 쓴다. 원칙은 README.md, 값은 tokens.css. 오르빗 앱에는 쓰지 않는다.</p>
+  </section>
+  <ol class="toc">
+    <li><span class="no">01</span><a class="nm" href="screens/01-shell.html">앱 껍데기</a><span class="d">모든 도구가 같이 쓰는 상단 바 · 메뉴 · 화면 제목 자리 · 바닥글. 멈춤·끊김·불러오는 중 제목 자리도 여기</span></li>
+    <li><span class="no">02</span><a class="nm" href="screens/02-dashboard.html">대시보드</a><span class="d">이 틀의 기준 생김새. 큰 숫자 하나 + 흐름 차트, 옆에 판단 재료, 한도 줄, 오늘 기록 표(자동매매)</span></li>
+    <li><span class="no">03</span><a class="nm" href="screens/03-table.html">표·목록 + 상세</a><span class="d">찾기 · 거르기 · 정렬, 줄을 누르면 옆 패널에 상세(좁은 폭은 목록 자리를 대신). 빈 결과 두 가지</span></li>
+    <li><span class="no">04</span><a class="nm" href="screens/04-chart.html">차트</a><span class="d">종목 캔들 + 내 매수·매도 + 기준선 셋, 아래에 선 · 쌓인 막대 · 가로 막대 · 비중 · 스파크라인 · 빈 차트</span></li>
+    <li><span class="no">05</span><a class="nm" href="screens/05-form.html">입력·설정 + 확인 창·알림</a><span class="d">입력 줄과 칸 · 오류 · 따라오는 저장 줄 · 켜고 끄기 · 중지 확인 창 · 짧은 알림</span></li>
+    <li><span class="no">06</span><a class="nm" href="screens/06-states.html">상태 모음</a><span class="d">처음 빈 화면 · 거른 결과 0건 · 불러오는 중 · 일부만 실패 · 끊김 · 권한 없음 · 끝남 · 중지, 상태마다 문구 원칙</span></li>
+    <li><span class="no">07</span><a class="nm" href="screens/07-parts.html">부품 시트</a><span class="d">글자 · 색 · 간격 · 버튼 · 입력 · 고르기 · 목록 · 표시 · 회색 면 · 확인 창을 실물로 한 장에</span></li>
+    <li><span class="no">08</span><a class="nm" href="screens/08-report.html">보고서·문서</a><span class="d">남에게 건네는 문서. 화면은 8:4 + 따라오는 차례, 인쇄하면 A4(<code>?print=1</code>로 쪽 나눔 미리보기)</span></li>
+  </ol>
+  <div class="more">
+    <a class="btn" href="README.md">원칙 (README.md)</a>
+    <a class="btn" href="tokens.css">값 (tokens.css)</a>
+    출발점 (compare/D.html)
+  </div>
+  <footer class="foot"><span>고정 디자인 틀 · 기준 화면 8장</span><span>각 견본은 1440 · 390 폭에서 확인</span></footer>
+</main>
+</body>
+</html>

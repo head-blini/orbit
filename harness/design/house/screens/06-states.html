@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 상태 모음 · 사이트 점검 — 고정 디자인 틀</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* 이 화면만의 배치. 값은 tokens.css 변수만. 찾기 칸·심각도·누르는 표 줄·증거·흰 면 버튼은 tokens.css 부품 */
+
+/* 상태 바로가기 */
+.jump { margin-top: var(--s-28); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.jump a { white-space: nowrap; }
+
+/* 상태 하나 = 머리(이름 + 언제 쓰나) · 왼쪽 8 실제 모양 · 오른쪽 4 문구 원칙 */
+.spec { margin-top: var(--s-96); scroll-margin-top: var(--s-24); }
+.spec:first-of-type { margin-top: var(--s-72); }
+.spec .cols { margin-top: var(--s-24); }
+.stage { min-width: 0; }
+.stage .status { margin-top: 0; }
+.stage .status + * { margin-top: var(--s-24); }
+.part + .part { margin-top: var(--s-48); }
+.part > .unit:first-child { display: block; margin-bottom: var(--s-12); }
+
+.how { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-10) var(--s-16); align-content: start; font-size: var(--fs-md); }
+.how dt { color: var(--ink-3); }
+.how dd { color: var(--ink-2); }
+.how dd q { color: var(--ink); quotes: "“" "”"; }
+
+/* 03에서 가져온 도구 줄·목록 줄 */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-12) var(--s-16); }
+.tools-2 { margin-top: var(--s-16); display: flex; justify-content: space-between; align-items: center; gap: var(--s-8) var(--s-16); flex-wrap: wrap; }
+.seg button:disabled { cursor: not-allowed; }
+.flist { margin-top: var(--s-20); }
+.frow { grid-template-columns: 128px minmax(0, 1fr) 84px 76px; }
+
+/* 처음 빈 화면: 문장 + 할 일 버튼 아래로 */
+.empty.first b { color: var(--ink); font-weight: var(--w-700); }
+.empty.first .btn, .empty.deny .btn { display: flex; width: max-content; margin: var(--s-16) 0 0; }
+.empty.deny b { color: var(--ink); font-weight: var(--w-700); }
+
+/* 버튼 안 진행: 상태 사각 자리에 옅게 숨 쉬는 사각 + 낱말 */
+.pact { display: flex; flex-wrap: wrap; gap: var(--s-8); }
+.busy { width: var(--mark); height: var(--mark); border-radius: var(--r-mark); background: var(--ink-3); margin-right: var(--s-8); flex: none; animation: sk 1.4s ease-in-out infinite; }
+.btn-primary .busy { background: var(--on-ink); }
+.prog { margin-top: var(--s-20); }
+.prog .bar i { width: 30%; }
+
+/* 03 상세 패널 조각 */
+.pmeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-6) var(--s-16); font-size: var(--fs-md); color: var(--ink-3); }
+.pmeta b { color: var(--ink); font-weight: var(--w-700); }
+.stage h3 { margin-top: var(--s-28); font-size: var(--fs-body); font-weight: var(--w-700); }
+.stage h3 + p, .stage h3 + .face { margin-top: var(--s-8); }
+.stage p.txt { color: var(--ink-2); }
+
+/* 구역 에러: 그 구역 자리에 회색 면 + 갈색 사각·낱말 + 다시 불러오기 */
+.zerr { padding: var(--s-14) var(--s-16) var(--s-16); }
+.zerr .h, .okn { display: flex; align-items: center; gap: var(--s-10); }
+.zerr .h { font-weight: var(--w-700); color: var(--stop); }
+.zerr .h::before, .okn::before { content: ""; width: var(--mark); height: var(--mark); border-radius: var(--r-mark); background: var(--stop); flex: none; }
+.zerr p + p { margin-top: var(--s-4); color: var(--ink-2); font-size: var(--fs-md); }
+.zerr .btn { margin-top: var(--s-14); }
+
+/* 조용한 확인: 버튼 옆 한 줄. 초록 사각 + 낱말 + 시각. 저절로 사라지지 않는다 */
+.saved-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-12) var(--s-16); }
+.saved-row .lbl { font-size: var(--fs-md); }
+.okn { font-size: var(--fs-md); color: var(--ink-2); }
+.okn::before { background: var(--ok); }
+.okn[hidden] { display: none; }
+
+@media (max-width: 1099px) {
+  /* 한 열이 되면 실제 모양과 문구 원칙 사이를 가는 선으로 가른다 */
+  .how { margin-top: var(--s-36); padding-top: var(--s-20); border-top: 1px solid var(--hair); }
+}
+@media (max-width: 767px) {
+  .spec { margin-top: var(--s-72); }
+  .spec:first-of-type { margin-top: var(--s-56); }
+  .spec > .sec-h span { display: block; margin: var(--s-4) 0 0; }
+  .tools .seg { width: 100%; }
+  .tools .seg button { flex: 1; justify-content: center; }
+  .tools-2 .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .tools-2 .seg button { white-space: nowrap; }
+  .jump a { min-height: var(--ctl-touch); }
+  .frow { grid-template-columns: minmax(0, 1fr) auto; }
+  .frow .c-nm { grid-column: 1; grid-row: 1 / 3; white-space: normal; }
+  .frow .nm { display: block; }
+  .frow .wh { display: block; margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .frow .c-sev { grid-column: 2; grid-row: 1; text-align: right; font-size: var(--fs-md); }
+  .frow .st { grid-column: 2; grid-row: 2; text-align: right; font-size: var(--fs-md); }
+  .frow .c-day { display: none; }
+  .how { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+  .how dd + dt { margin-top: var(--s-10); }
+}
+@media (prefers-reduced-motion: reduce) { .busy { animation: none; } }
+</style>
+</head>
+<body>
+<div class="sample"><div class="wrap"><b>샘플 데이터</b> · 가상의 점검 도구예요. 사이트·시각은 모두 지어낸 것이에요<a href="../index.html">틀 목차</a></div></div>
+
+<header class="wrap top">
+  <p class="brand">사이트 점검<span>연습 서버</span></p>
+  <nav class="menu" aria-label="주 메뉴">
+    <a href="01-shell.html">대시보드</a>
+    <a href="03-table.html" aria-current="page">취약점 <span class="n" data-tone="new">3<span class="vh">건 신규</span></span></a>
+    <a href="#">점검 대상</a>
+    <a href="#">보고서</a>
+  </nav>
+  <div class="top-end">
+    <p class="clock"><span class="d">11월 20일 금요일 · </span><b>14:32 갱신</b></p>
+    <button type="button" class="user" aria-label="내 계정">나</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="status" aria-labelledby="st-h">
+    <h1 id="st-h">상태 모음</h1>
+    <p>03 취약점 화면의 상태 여덟 가지</p>
+  </section>
+
+  <nav class="seg on-white jump" aria-label="상태 바로가기">
+    <a href="#s-first">처음 빈 화면</a>
+    <a href="#s-zero">거른 결과 0건</a>
+    <a href="#s-load">불러오는 중</a>
+    <a href="#s-part">일부만 실패</a>
+    <a href="#s-off">연결 끊김</a>
+    <a href="#s-deny">권한 없음</a>
+    <a href="#s-done">저장·작업 끝남</a>
+    <a href="#s-stop">중지·경고</a>
+  </nav>
+
+  <!-- 1. 처음 빈 화면 -->
+  <section class="spec" id="s-first" aria-labelledby="h-first">
+    <h2 class="sec-h" id="h-first">처음 빈 화면<span>아직 데이터가 한 번도 없을 때</span></h2>
+    <div class="cols">
+      <div class="stage">
+        <div class="empty first">
+          <p><b>등록된 점검 대상이 없어요.</b> 대상 URL을 등록하면 첫 점검을 시작해요.</p>
+          <button type="button" class="btn btn-primary">점검 대상 등록</button>
+        </div>
+      </div>
+      <dl class="how">
+        <dt>문구</dt><dd>지금 상태 한 문장(굵게) + 다음에 할 일 한 문장. 버튼은 그 할 일 하나, 진한 것.</dd>
+        <dt>모양</dt><dd>목록이 올 자리에 가는 선 + 문장. 찾기·거르기는 거를 것이 없으니 숨긴다. 그림·아이콘 없이.</dd>
+        <dt>안 쓴다</dt><dd><q>데이터가 없습니다</q>만 쓰고 끝내기, 환영 인사.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 2. 거른 결과 0건 -->
+  <section class="spec" id="s-zero" aria-labelledby="h-zero">
+    <h2 class="sec-h" id="h-zero">거른 결과 0건<span>데이터는 있는데 찾기·거르기에 맞는 줄이 없을 때</span></h2>
+    <div class="cols">
+      <div class="stage">
+        <div class="tools">
+          <label class="vh" for="q2">취약점명·대상·URL 검색</label>
+          <input class="find" id="q2" type="search" value="결제" autocomplete="off">
+          <div class="seg on-white" role="group" aria-label="정렬"><button type="button" aria-pressed="true">위험도순</button><button type="button" aria-pressed="false">최신순</button></div>
+        </div>
+        <div class="tools-2">
+          <div class="seg on-white" role="group" aria-label="상태로 거르기"><button type="button" aria-pressed="true">미조치<span class="n">7</span></button><button type="button" aria-pressed="false">조치 완료<span class="n">3</span></button><button type="button" aria-pressed="false">위험 수용<span class="n">2</span></button><button type="button" aria-pressed="false">전체<span class="n">14</span></button></div>
+        </div>
+        <div class="flist">
+          <div class="trow th frow" aria-hidden="true"><span>위험도</span><span>취약점</span><span>상태</span><span class="r">발견일</span></div>
+          <p class="empty">“결제” 검색 결과가 미조치에 없어요. 전체에는 2건 있어요.<button type="button" class="btn">전체에서 보기</button></p>
+        </div>
+      </div>
+      <dl class="how">
+        <dt>문구</dt><dd>걸린 조건을 그대로 적고, 다른 곳에 있으면 몇 건인지. 버튼은 <q>전체에서 보기</q> 또는 <q>검색어 지우기</q>.</dd>
+        <dt>모양</dt><dd>찾기·거르기는 그대로 둔다(고칠 수 있게). 건수 글자는 숨기고 옆 상세 칸은 비운다.</dd>
+        <dt>안 쓴다</dt><dd>처음 빈 화면과 같은 문장. <q>0건</q>과 <q>결과 없음</q>을 두 번.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 3. 불러오는 중 -->
+  <section class="spec" id="s-load" aria-labelledby="h-load">
+    <h2 class="sec-h" id="h-load">불러오는 중<span>구역을 처음 채울 때, 버튼을 누른 뒤</span></h2>
+    <div class="cols">
+      <div class="stage">
+        <div class="part">
+          <span class="unit">구역 · 처음 불러올 때</span>
+          <div class="tools">
+            <label class="vh" for="q3">취약점명·대상·URL 검색</label>
+            <input class="find" id="q3" type="search" placeholder="취약점명·대상·URL 검색" disabled>
+            <div class="seg on-white" role="group" aria-label="정렬"><button type="button" aria-pressed="true" disabled>위험도순</button><button type="button" aria-pressed="false" disabled>최신순</button></div>
+          </div>
+          <div class="flist">
+            <div class="trow th frow" aria-hidden="true"><span>위험도</span><span>취약점</span><span>상태</span><span class="r">발견일</span></div>
+            <ul class="sk-rows" aria-busy="true" aria-label="취약점 목록 불러오는 중">
+              <li><span class="sk" style="width:96px"></span><span class="sk" style="width:62%"></span></li>
+              <li><span class="sk" style="width:96px"></span><span class="sk" style="width:48%"></span></li>
+              <li><span class="sk" style="width:96px"></span><span class="sk" style="width:70%"></span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="part">
+          <span class="unit">버튼 · 누른 뒤</span>
+          <div class="pact">
+            <button type="button" class="btn btn-primary" disabled><span class="busy" aria-hidden="true"></span>재점검 중</button>
+            <button type="button" class="btn" disabled>위험 수용</button>
+          </div>
+          <div class="lrow prog" role="status">
+            <span class="nm">페이지 점검 중</span><span class="v">12 <small>/ 40개</small></span>
+            <div class="bar" aria-hidden="true"><i></i></div>
+            <p class="note">창을 닫아도 점검은 계속돼요. 완료되면 제목 자리에 표시돼요.</p>
+          </div>
+        </div>
+      </div>
+      <dl class="how">
+        <dt>문구</dt><dd>버튼 글자를 <q>…하는 중</q>으로 바꾼다. 2초 넘게 걸리면 아래에 진행 줄(몇 개 중 몇 개)과 닫아도 되는지.</dd>
+        <dt>모양</dt><dd>글자 자리에 <code>.sk</code> 막대, 줄 높이는 실제와 같게. 누를 것은 모두 비활성. 버튼 안 사각은 숨 쉬듯 옅어졌다 돌아옴(돌지 않음).</dd>
+        <dt>읽어 주기</dt><dd>구역에 <code>aria-busy</code>, 진행 줄은 <code>role="status"</code>. 모션 감소 설정이면 막대·사각 모두 멈춤.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 4. 일부만 실패 -->
+  <section class="spec" id="s-part" aria-labelledby="h-part">
+    <h2 class="sec-h" id="h-part">일부만 실패<span>한 구역만 못 받아 오고 나머지는 멀쩡할 때</span></h2>
+    <div class="cols">
+      <div class="stage" id="part-stage">
+        <p class="pmeta"><span class="sev" data-lv="4"><span class="m" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="w">치명</span></span><span><b>신규</b> · 발견 오늘 09:12</span></p>
+        <h3>영향</h3>
+        <p class="txt">주문 번호 변경만으로 타 회원의 이름·주소·전화번호가 포함된 주문 내역 조회 가능.</p>
+        <h3>확인 방법</h3>
+        <div class="face zerr" id="zerr" role="alert">
+          <p class="h">증적 불러오기 실패</p>
+          <p>14:31 점검 서버 응답 없음. 영향과 조치 방안은 계속 볼 수 있어요.</p>
+          <button type="button" class="btn on-face" id="retry">다시 불러오기</button>
+        </div>
+        <h3>조치 방안</h3>
+        <p class="txt">주문 데이터 반환 전 서버에서 요청자와 주문 소유자의 일치 여부를 검증.</p>
+      </div>
+      <dl class="how">
+        <dt>문구</dt><dd>무엇을 못 받았나 + 언제 + 나머지는 쓸 수 있다는 말. 버튼은 <q>다시 불러오기</q> 하나.</dd>
+        <dt>모양</dt><dd>그 구역 자리에만 회색 면 + 갈색 사각 + 굵은 낱말. 다른 구역은 손대지 않는다. 회색 면 위 버튼은 흰 면.</dd>
+        <dt>읽어 주기</dt><dd><code>role="alert"</code>는 실패한 구역 하나에만. 다시 불러오면 그 자리가 막대 → 내용으로 바뀐다(눌러 볼 수 있음).</dd>
+        <dt>안 쓴다</dt><dd><q>죄송합니다. 오류가 발생했습니다.</q> 오류 코드만 띄우기, 화면 전체를 에러로 덮기.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 5. 전체 연결 끊김 -->
+  <section class="spec" id="s-off" aria-labelledby="h-off">
+    <h2 class="sec-h" id="h-off">연결 끊김<span>서버에 아예 닿지 않을 때</span></h2>
+    <div class="cols">
+      <div class="stage">
+        <div class="part">
+          <span class="unit">상단 바 오른쪽 시각</span>
+          <p class="clock" data-tone="stop"><span class="d">11월 20일 금요일 · </span><b>14:32 이후 끊김</b></p>
+        </div>
+        <div class="part">
+          <span class="unit">제목 자리와 그 아래</span>
+          <section class="status" data-tone="stop" aria-labelledby="off-h">
+            <h1 id="off-h" role="status" aria-level="3">연결 끊김</h1>
+            <p>점검 서버에 연결할 수 없어요 · 14:32 기준 데이터 표시 중</p>
+            <button type="button" class="btn btn-primary">다시 연결</button>
+          </section>
+          <div class="flist">
+            <div class="trow th frow" aria-hidden="true"><span>위험도</span><span>취약점</span><span>상태</span><span class="r">발견일</span></div>
+            <ul>
+              <li><div class="trow frow"><span class="c-sev"><span class="sev" data-lv="4"><span class="m" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="w">치명</span></span></span><span class="c-nm"><span class="nm">비인가 사용자의 타인 주문 정보 열람</span><span class="wh">주문 조회 · shop.example.test</span></span><span class="st" data-st="new">신규</span><span class="c-day r t">오늘</span></div></li>
+              <li><div class="trow frow"><span class="c-sev"><span class="sev" data-lv="3"><span class="m" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="w">높음</span></span></span><span class="c-nm"><span class="nm">로그인 시도 횟수 제한 미흡</span><span class="wh">로그인 · shop.example.test</span></span><span class="st">확인 중</span><span class="c-day r t">어제</span></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <dl class="how">
+        <dt>문구</dt><dd>끊긴 곳 + 지금 보이는 것이 언제 기준인지. 버튼은 <q>다시 연결</q> 하나.</dd>
+        <dt>모양</dt><dd>01 <code>?state=off</code> 그대로: 상단 시각이 갈색 <q>14:32 이후 끊김</q>, 제목 줄 전체가 회색 면. 받아 둔 목록은 지우지 않고 그대로 읽게 둔다. 서버가 필요한 버튼만 비활성.</dd>
+        <dt>안 쓴다</dt><dd>목록을 흐리게 덮기, 화면 가운데 큰 창.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 6. 권한 없음 -->
+  <section class="spec" id="s-deny" aria-labelledby="h-deny">
+    <h2 class="sec-h" id="h-deny">권한 없음<span>로그인은 했지만 이 내용을 볼 수 없을 때</span></h2>
+    <div class="cols">
+      <div class="stage">
+        <div class="empty deny">
+          <p><b>pay.example.test 점검 결과에 대한 조회 권한이 없어요.</b> 결제팀 관리자에게 권한을 요청하세요.</p>
+          <button type="button" class="btn btn-primary">보기 권한 요청</button>
+        </div>
+      </div>
+      <dl class="how">
+        <dt>문구</dt><dd>무엇을 못 보나 + 누가 열어 줄 수 있나. 잘못한 게 아니니 갈색·경고 말투를 쓰지 않는다.</dd>
+        <dt>모양</dt><dd>처음 빈 화면과 같은 자리·모양. 메뉴와 다른 점검 대상은 그대로 쓸 수 있다. 요청을 보내면 버튼 자리에 <q>14:36 요청됨</q>(조용한 확인).</dd>
+        <dt>안 쓴다</dt><dd><q>403 Forbidden</q>, <q>접근이 거부되었습니다</q>, 자물쇠 그림.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 7. 저장 완료 · 작업 끝남 -->
+  <section class="spec" id="s-done" aria-labelledby="h-done">
+    <h2 class="sec-h" id="h-done">저장·작업 끝남<span>누른 일이 잘 끝났을 때</span></h2>
+    <div class="cols">
+      <div class="stage">
+        <div class="part">
+          <span class="unit">버튼 옆 · 바로 끝나는 일</span>
+          <div class="saved-row">
+            <span class="lbl">위험 수용 기한</span>
+            <div class="seg on-white" role="group" aria-label="위험 수용 기한"><button type="button" aria-pressed="true">11월 30일</button><button type="button" aria-pressed="false">12월 31일</button></div>
+            <button type="button" class="btn" id="save">저장</button>
+            <p class="okn" id="saved" role="status">14:35 저장됨</p>
+          </div>
+        </div>
+        <div class="part">
+          <span class="unit">제목 자리 · 오래 걸린 일이 끝났을 때</span>
+          <section class="status" data-tone="ok" aria-labelledby="done-h">
+            <h1 id="done-h" aria-level="3">재점검 완료</h1>
+            <p>조치 완료 2건 중 <b>1건</b> 조치 확인 · 14:41</p>
+          </section>
+          <div class="flist">
+            <ul>
+              <li><div class="trow frow"><span class="c-sev"><span class="sev" data-lv="2"><span class="m" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="w">중간</span></span></span><span class="c-nm"><span class="nm">세션 쿠키 SameSite 속성 미설정</span><span class="wh">로그인 후 전체 페이지 · shop.example.test</span></span><span class="st" data-st="fixed">조치 완료</span><span class="c-day r t">11월 17일</span></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <dl class="how">
+        <dt>문구</dt><dd>한 일 + 시각을 짧게(<q>14:35 저장됨</q>). 결과가 기대와 다르면 그 숫자만 굵게(<q>2건 중 1건</q>). 느낌표·축하 말·설명조 없이.</dd>
+        <dt>모양</dt><dd>바로 끝나는 일은 누른 버튼 옆 한 줄, 오래 걸린 일은 제목 자리 문장. 초록 사각 + 낱말. 다음 변경까지 남겨 둔다(저절로 사라지는 알림 없음).</dd>
+        <dt>읽어 주기</dt><dd><code>role="status"</code>(조용히 읽음). <q>저장</q>을 눌러 보면 <q>저장하는 중</q> → 새 시각으로 바뀐다.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 8. 멈춤 · 경고 -->
+  <section class="spec" id="s-stop" aria-labelledby="h-stop">
+    <h2 class="sec-h" id="h-stop">중지·경고<span>작업이 멈췄거나, 줄 하나가 조치 기한을 넘겼을 때</span></h2>
+    <div class="cols">
+      <div class="stage">
+        <div class="part">
+          <span class="unit">제목 자리 · 화면 전체가 중지</span>
+          <section class="status" data-tone="stop" aria-labelledby="stop-h">
+            <h1 id="stop-h" role="status" aria-level="3">점검 중지</h1>
+            <p>점검 대상 <b>30분</b>째 응답 없음 · 발견한 취약점은 유지돼요</p>
+            <button type="button" class="btn btn-primary">다시 시작</button>
+          </section>
+        </div>
+        <div class="part">
+          <span class="unit">목록 · 줄 하나만 걸림</span>
+          <div class="flist">
+            <div class="trow th frow" aria-hidden="true"><span>위험도</span><span>취약점</span><span>상태</span><span class="r">발견일</span></div>
+            <ul>
+              <li><div class="trow frow flag"><span class="c-sev"><span class="sev" data-lv="2"><span class="m" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="w">중간</span></span></span><span class="c-nm"><span class="nm">클릭재킹 방어 헤더 미설정</span><span class="wh">결제 · shop.example.test</span></span><span class="st">기한 초과</span><span class="c-day r t">11월 12일</span></div></li>
+              <li><div class="trow frow"><span class="c-sev"><span class="sev" data-lv="1"><span class="m" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span><span class="w">낮음</span></span></span><span class="c-nm"><span class="nm">카드 번호 입력란 자동완성 허용</span><span class="wh">카드 입력 · pay.example.test</span></span><span class="st">위험 수용</span><span class="c-day r t">11월 12일</span></div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <dl class="how">
+        <dt>문구</dt><dd>무엇이 멈췄나 + 얼마나(숫자 하나 굵게) + 유지되는 것. 버튼은 다시 움직이는 일 하나.</dd>
+        <dt>모양</dt><dd>화면 전체: 01 <code>?state=stop</code>. 줄 하나: 02 거부 줄처럼 그 줄만 회색 면 + 상태 낱말 굵게. 경고·에러·한도 초과 모두 갈색 하나로, 낱말로 구분.</dd>
+        <dt>안 쓴다</dt><dd>노랑·주황 경고색 추가, 깜빡임, 빨강(빨강은 오름 전용).</dd>
+      </dl>
+    </div>
+  </section>
+
+  <footer class="foot"><span>사이트 점검 · 연습 서버</span><span>출처: 점검 서버 · 서울 시각 · 버전 <code>0.3.1</code></span></footer>
+</main>
+
+<section class="doc" aria-labelledby="doc-h">
+  <div class="wrap">
+    <h2 id="doc-h">견본 메모 · 06 상태 모음</h2>
+    <p>03 취약점 화면의 상태를 실제 모양으로 늘어놓은 것. 새 부품은 없고 01 제목 자리(<code>?state=stop·off</code>), 03 빈 줄·막대, 02 거부 줄을 그대로 쓴다. 문구는 늘 “무엇이 일어났나 + 다음에 할 일”, 제품 상태 문구처럼 짧게, 사과·설명조 없이.</p>
+    <details>
+      <summary>숫자 목록과 각 쓰임</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>숫자</th><th>자리</th><th>보고 뭘 하나</th></tr></thead>
+        <tbody>
+          <tr><td>전체에는 2건</td><td class="k">거른 결과 0건 문장</td><td>조건을 풀면 볼 것이 있는지. 있으면 “전체에서 보기”를 누른다.</td></tr>
+          <tr><td>12 / 40개</td><td class="k">버튼 아래 진행 줄</td><td>기다릴지, 화면을 닫고 다른 일을 할지 정한다.</td></tr>
+          <tr><td>14:31</td><td class="k">구역 에러 문장</td><td>잠깐 끊긴 것인지 오래된 것인지. 바로 다시 불러올지 정한다.</td></tr>
+          <tr><td>14:32 이후 끊김</td><td class="k">상단 바 시각 · 끊김 문장</td><td>보이는 목록이 언제 기준인지. 그 뒤 일은 모른다고 읽는다.</td></tr>
+          <tr><td>14:35 저장됨</td><td class="k">버튼 옆</td><td>방금 누른 것이 들어갔는지. 다시 누르지 않는다.</td></tr>
+          <tr><td>2건 중 1건 · 14:41</td><td class="k">작업 끝남 제목 자리</td><td>조치 완료로 올린 것이 실제로 조치됐는지. 남은 1건을 다시 본다.</td></tr>
+          <tr><td>30분</td><td class="k">중지 문장</td><td>얼마나 오래 멈췄는지 보고 다시 시작할지 정한다.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>상태별 규칙</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>상태</th><th>읽어 주기</th><th>모양 · 문구</th></tr></thead>
+        <tbody>
+          <tr><td>처음 빈 화면</td><td class="k">평문</td><td>가는 선 + 굵은 한 문장 + 진한 버튼 하나, 도구 줄 숨김. 지금 상태 + 첫 할 일.</td></tr>
+          <tr><td>거른 결과 0건</td><td class="k">건수 글자 <code>aria-live</code></td><td>도구 줄 그대로 + 빈 줄 + 회색 버튼. 걸린 조건 + 다른 곳 건수.</td></tr>
+          <tr><td>불러오는 중</td><td class="k"><code>aria-busy</code>, 진행 줄 <code>status</code></td><td><code>.sk</code> 막대, 누를 것 비활성, 버튼 글자 “…하는 중” + 사각. 2초 넘으면 진행 줄.</td></tr>
+          <tr><td>일부만 실패</td><td class="k"><code>alert</code> 구역당 하나</td><td>그 구역 자리만 회색 면 + 갈색 사각·낱말 + 흰 버튼. 못 받은 것 + 시각 + 나머지는 쓸 수 있음.</td></tr>
+          <tr><td>연결 끊김</td><td class="k"><code>status</code></td><td>01 off: 상단 시각 갈색, 제목 줄 회색 면, 받아 둔 목록은 그대로. 끊긴 곳 + 기준 시각.</td></tr>
+          <tr><td>권한 없음</td><td class="k">평문</td><td>처음 빈 화면과 같은 모양, 갈색 없음. 못 보는 것 + 열어 줄 사람.</td></tr>
+          <tr><td>저장·작업 끝남</td><td class="k"><code>status</code></td><td>버튼 옆 한 줄 또는 제목 자리, 초록 사각 + 낱말, 저절로 사라지지 않음. 한 일 + 시각.</td></tr>
+          <tr><td>중지·경고</td><td class="k"><code>status</code></td><td>01 stop, 줄 하나면 그 줄만 회색 면 + 굵은 낱말. 멈춘 것 + 얼마나 + 유지되는 것.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  /* 저장: 누르면 "저장하는 중" → 새 시각으로 조용히 바뀐다 */
+  var save = document.getElementById('save'), saved = document.getElementById('saved');
+  save.addEventListener('click', function () {
+    save.disabled = true; save.textContent = '저장하는 중';
+    setTimeout(function () {
+      var d = new Date(), t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      save.disabled = false; save.textContent = '저장';
+      saved.textContent = t + ' 저장됨';
+    }, 900);
+  });
+
+  /* 다시 불러오기: 에러 자리 → 막대 → 증거 */
+  var retry = document.getElementById('retry');
+  retry.addEventListener('click', function () {
+    var box = document.getElementById('zerr');
+    var sk = document.createElement('div');
+    sk.className = 'face evi'; sk.setAttribute('aria-busy', 'true'); sk.setAttribute('aria-label', '증적 불러오는 중');
+    [['70%'], ['45%']].forEach(function (w) {
+      var s = document.createElement('span'); s.className = 'sk'; s.style.width = w[0]; s.style.display = 'block'; s.style.marginTop = 'var(--s-8)';
+      sk.appendChild(s);
+    });
+    box.replaceWith(sk);
+    setTimeout(function () {
+      var ul = document.createElement('ul'); ul.className = 'face evi';
+      [['GET /api/orders/10482', '응답 200 · 타 회원 주문 조회됨'], ['GET /api/orders/10483', '응답 200 · 타 회원 주문 조회됨']].forEach(function (e) {
+        var li = document.createElement('li'), c = document.createElement('code'), s = document.createElement('span');
+        c.textContent = e[0]; s.textContent = e[1]; li.append(c, s); ul.appendChild(li);
+      });
+      sk.replaceWith(ul);
+    }, 1000);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- 디자인 틀 번들(run 20261122-frame-bundle): 사용자 디자인 틀을 하네스 안 `harness/design/house/`로 옮겨 앱을 설치하기만 하면 어느 PC에서든 디자인 담당이 같은 틀을 쓴다. 홈 폴더 `~/.orbit/design`은 더 읽지 않는다. 틀을 바꾸려면 하네스의 `harness/design/house/`를 고치고 앱을 다시 빌드한다.
 - 디자인 담당 개선(run 20261122-designer-house): 디자인 담당이 사용자 디자인 틀(`~/.orbit/design`)을 먼저 읽고 따른다(오르빗 자신은 사용자 틀을 쓰지 않는다). 새 스킬 `ui-craft`(화면 글자·당연한 요소·숫자 점검·"이렇게 한다")를 추가했고, 4축 자기 점수 대신 기준 화면 대조 표와 비교값으로 판정한다. 새 화면·새 방향이면 변주 4~6개를 만들어 사람이 고른다. 틀 읽기·복사에는 경로 범위 검사 보안 지시를 넣었다. 알려진 한계: 지시문 수준이라 훅이 강제하지 않고, 틀 견본이 기존 화면 기록보다 위라 틀 이전 앱의 원래 차이가 어긋남으로 잡힐 수 있다(후속). 배운 것은 `docs/solutions/designer-flat-ai-look.md`.
 - 로드맵 자동 갱신(run 20261122-roadmap-auto): 앱은 세션 폴더에 `ROADMAP.md`가 없으면 위쪽 저장소 최상위의 것을 찾아 보여 준다(저장소 밖으로는 올라가지 않음). 하네스는 run이 끝나기 전(검토 커밋 전)에 로드맵을 갱신하도록 규칙을 넣었다. 사용자 SPEC·요구 문서가 있으면 product가 BRIEF에 요구 추적표(항목 → 범위 안/밖+이유)를 쓰고, plan-checker가 SPEC 원문과 대조하며, 승인 질문에 "항목 N개 중 이번 M개, 제외 K개"를 적는다. 요구 문서 경로는 저장소 안으로 제한한다. 알려진 한계: 요구 추적은 지시문 수준이라 훅이 강제하지 않는다. 배운 것은 `docs/solutions/spec-items-silently-dropped.md`.
 - 디자인 루프(run 20261121-design-loop): 범용 UI 품질 스킬 `ui-quality`(Impeccable·Hallmark 규칙 텍스트, 출처는 `harness/skills/vendor/SOURCES.md`)와 디자인 루프를 추가했다. 화면을 바꾸면 스크린샷을 채점해 통과 / 수정 요청 / 원복을 정하고 한도는 2회다. 프로젝트 디자인 규칙은 `design/DESIGN.md`에 둔다. 알려진 한계: 실제 화면 품질 개선은 다음 UI run에서 처음 확인하고, 진행 칸에는 design 횟수가 아직 없다. 배운 것은 `docs/solutions/design-loop-skill-authoring.md`.

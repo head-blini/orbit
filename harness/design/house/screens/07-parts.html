@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 부품 시트 — 고정 디자인 틀</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* 부품 모양은 모두 tokens.css에 있다. 여기에는 시트 배치와, 원래 화면에서 열 폭·자리를 정하던 배치 규칙만 옮겨 둔다 */
+/* ---------- 이 시트의 배치: 부품 줄 = 왼쪽 이름·언제 쓰나 | 오른쪽 실물 ---------- */
+.pt-sec { margin-top: var(--s-96); }
+.status + .pt-sec { margin-top: var(--s-28); }
+.pt-list { margin-top: var(--s-18); }
+.pt { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--s-12) var(--s-48); padding: var(--s-28) 0; border-top: 1px solid var(--hair); }
+.pt-k b { font-size: var(--fs-body); font-weight: var(--w-700); }
+.pt-k .note { margin-top: var(--s-4); }
+.pt-k .src { margin-top: var(--s-6); font-size: var(--fs-xs); color: var(--ink-3); }
+.pt-k .src code { color: var(--ink-2); }
+.pt-v { min-width: 0; }
+/* 부품 사이 기본 간격. 부품이 원래 가진 위 여백(.big .sub-h .sum)은 건드리지 않는다 */
+.pt-v:not(.line) > * + :not(.big, .sub-h, .sum) { margin-top: var(--s-16); }
+/* 실물 폭: 원래 놓였던 열 폭으로 (1240 틀의 8칸 · 4칸) */
+.pt-v.w8 { max-width: 715px; }
+.pt-v.w4 { max-width: 357px; }
+/* 전체 폭 부품(02 기록 표)은 이름을 위에, 실물을 아래 전체 폭으로 */
+.pt.wide { grid-template-columns: minmax(0, 1fr); }
+.pt.wide .pt-k { max-width: 560px; }
+/* 줄 목록이 부품 줄 선 바로 아래에서 시작하면 첫 선을 숨겨 겹선을 없앤다 */
+.pt-v > ul:first-child > li:first-child, .sw li:nth-child(2) { border-top-color: transparent; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-12) var(--s-16); }
+.cap { font-size: var(--fs-xs); color: var(--ink-3); }
+
+/* 글자 견본 — 값은 화면 제목·이름·축과 같은 토큰 */
+.ty-title { font-size: var(--fs-title); font-weight: var(--w-700); letter-spacing: var(--tr-tight); }
+.ty-lg { font-size: var(--fs-lg); font-weight: var(--w-600); letter-spacing: var(--tr-tight); }
+.ty-body { font-size: var(--fs-body); }
+.ty-body2 { font-size: var(--fs-body); color: var(--ink-2); }
+.ty-axis { font-size: var(--fs-axis); color: var(--ink-3); }
+
+/* 색 견본 */
+.sw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-32); }
+.sw li:first-child { border-top-color: transparent; }
+.sw li { display: grid; grid-template-columns: var(--s-36) minmax(0, 1fr); gap: var(--s-2) var(--s-14); align-items: start; padding: var(--s-14) 0; border-top: 1px solid var(--hair); }
+.sw i { grid-row: 1 / 3; width: var(--s-36); height: var(--s-36); border-radius: var(--r-s); box-sizing: border-box; border: 1px solid var(--hair); }
+.sw .nm { font-size: var(--fs-md); font-weight: var(--w-600); }
+.sw .nm code { font-size: var(--fs-md); }
+.sw .nm span { margin-left: var(--s-8); font-weight: var(--w-400); color: var(--ink-3); }
+.sw .nm em { margin-left: var(--s-8); font-style: normal; font-weight: var(--w-700); color: var(--ink); }
+.sw .note { grid-column: 2; }
+.sw-h { margin-top: var(--s-20); font-size: var(--fs-md); font-weight: var(--w-700); }
+.sw-h:first-child { margin-top: 0; }
+
+/* 간격 견본 */
+.sp li { display: grid; grid-template-columns: 72px 120px minmax(0, 1fr); gap: var(--s-4) var(--s-16); align-items: center; padding: var(--s-10) 0; border-top: 1px solid var(--hair); font-size: var(--fs-md); }
+.sp code { font-size: var(--fs-md); }
+.sp .ruler { display: block; height: var(--s-8); border-radius: var(--r-mark); background: var(--ink-2); }
+.sp .note { color: var(--ink-3); }
+
+/* 선 굵기·크기 견본 */
+.wt li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--s-4) var(--s-16); align-items: center; padding: var(--s-12) 0; border-top: 1px solid var(--hair); font-size: var(--fs-md); }
+.wt .ln { display: block; width: 100%; }
+.sym li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--s-4) var(--s-16); align-items: baseline; padding: var(--s-10) 0; border-top: 1px solid var(--hair); font-size: var(--fs-md); }
+.sym .g { font-size: var(--fs-sec); font-weight: var(--w-700); text-align: center; }
+.mark-sq { display: inline-block; width: var(--mark); height: var(--mark); border-radius: var(--r-mark); background: var(--ink-2); }
+
+/* 포커스 견본: :focus-visible과 같은 윤곽을 늘 보이게 */
+.show-focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- 03 배치: 도구 줄, 취약점 표의 열 폭 ---------- */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-12) var(--s-16); }
+.x03 .frow { grid-template-columns: 128px minmax(0, 1fr) 84px 76px; }
+
+/* ---------- 01 제목 자리 견본(h1 대신 p.ttl — 한 화면에 h1은 하나라서. 모양은 tokens.css) ---------- */
+.status.demo { margin-top: 0; }
+
+/* ---------- 02 배치 ---------- */
+.ord .trow { grid-template-columns: 64px minmax(0, 260px) 48px 56px 88px 72px minmax(0, 1fr); }
+.lim-big { margin-top: 0; }
+
+/* ---------- 05 배치 ---------- */
+.add { display: flex; align-items: flex-start; gap: var(--s-8) var(--s-12); flex-wrap: wrap; }
+.add label { flex: 0 0 100%; font-size: var(--fs-body); font-weight: var(--w-600); }
+.add .btn { min-height: var(--ctl-touch); }
+/* 저장 줄: 05에서는 아래에 붙어 따라온다. 시트에서는 제자리에 둔다 */
+.save { position: static; }
+.shot-scrim { max-width: calc(460px + var(--s-48)); padding: var(--s-24); border-radius: var(--r); background: var(--scrim); }
+.shot-cf { padding: var(--s-28); border-radius: var(--r); background: var(--bg); }
+.shot-toasts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-12); }
+
+@media (max-width: 767px) {
+  .pt-sec { margin-top: var(--s-64); }
+  .status + .pt-sec { margin-top: var(--s-20); }
+  .pt { grid-template-columns: minmax(0, 1fr); padding: var(--s-20) 0; }
+  .sw { grid-template-columns: minmax(0, 1fr); }
+  .sw li:nth-child(2) { border-top-color: var(--hair); }
+  .pt-v.w8, .pt-v.w4 { max-width: none; }
+  .sp li { grid-template-columns: 64px minmax(0, 1fr); }
+  .sp .note { grid-column: 1 / -1; }
+  .wt li { grid-template-columns: 96px minmax(0, 1fr); }
+  /* 03 좁은 폭 */
+  .tools .seg { width: 100%; }
+  .tools .seg button { flex: 1; justify-content: center; }
+  .seg.scroll { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg.scroll button { white-space: nowrap; }
+  .x03 .frow { grid-template-columns: minmax(0, 1fr) auto; }
+  .x03 .frow .c-nm { grid-column: 1; grid-row: 1 / 3; white-space: normal; }
+  .x03 .frow .nm { display: block; }
+  .x03 .frow .wh { display: block; margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .x03 .frow .c-sev { grid-column: 2; grid-row: 1; text-align: right; font-size: var(--fs-md); }
+  .x03 .frow .st { grid-column: 2; grid-row: 2; text-align: right; font-size: var(--fs-md); }
+  .x03 .frow .c-day { display: none; }
+  /* 02 좁은 폭 */
+  .ord .trow { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .ord .t { grid-row: 1 / 3; }
+  .ord .c-qty, .ord .c-px { display: none; }
+  .ord .c-side { grid-column: 3; grid-row: 1; text-align: right; }
+  .ord .nm { grid-column: 2; grid-row: 1; }
+  .ord .st { grid-column: 3; grid-row: 2; text-align: right; font-size: var(--fs-md); }
+  .ord .why { grid-column: 2; grid-row: 2; font-size: var(--fs-md); }
+  /* 05 좁은 폭 확인 창 = 화면 폭 − 좌우 20. 가림막을 화면 끝까지 펴서 창 폭을 실제와 같게 */
+  .shot-scrim { margin-left: calc(var(--pad-page-n) * -1); margin-right: calc(var(--pad-page-n) * -1); padding: var(--s-20) var(--pad-page-n); border-radius: 0; }
+  .shot-cf { padding: var(--s-20); }
+}
+</style>
+</head>
+<body>
+<div class="sample"><div class="wrap"><b>샘플 데이터</b> · 부품 견본이에요. 01–08 화면이 쓰는 모양 그대로예요<a href="../index.html">틀 목차</a></div></div>
+
+<header class="wrap top">
+  <p class="brand">고정 디자인 틀<span>부품 시트</span></p>
+  <div class="top-end"><p class="clock"><span class="d">01–08에서 씀 · </span><b>tokens.css</b> 기준</p></div>
+</header>
+
+<main class="wrap">
+  <section class="status" aria-labelledby="pg-h">
+    <h1 id="pg-h">부품 시트</h1>
+  </section>
+
+  <!-- 1. 글자 -->
+  <section class="pt-sec" aria-labelledby="s-type">
+    <h2 class="sec-h" id="s-type">글자</h2>
+    <p class="sub-h">Pretendard 하나, 코드값만 JetBrains Mono. 이 밖의 크기는 쓰지 않아요.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>화면의 가장 큰 숫자</b><p class="note">그 화면의 주인 숫자. 화면당 하나, 차트와 붙여서.</p><p class="src"><code>.big</code> · <code>--fs-big</code> 104px · 좁은 폭 58 · 02 평가금액</p></div>
+        <div class="pt-v"><p class="lbl">총 평가금액</p><p class="big"><span class="cur">$</span>104,812<span class="dec">.30</span></p></div></div>
+      <div class="pt"><div class="pt-k"><b>구역의 큰 숫자</b><p class="note">구역마다 하나. 단위 글자는 <code>small</code>로 작게.</p><p class="src"><code>.mid</code> · <code>--fs-mid</code> 56px · 좁은 폭 44 · 02 종목 현재가, 남은 주문</p></div>
+        <div class="pt-v line"><p class="mid lim-big">221<span class="dec">.15</span></p><p class="mid lim-big">2<small>건 남음</small></p></div></div>
+      <div class="pt"><div class="pt-k"><b>큰 숫자 아래 변화</b><p class="note">큰 숫자 바로 아래 한 줄. 부호와 기준을 늘 붙여요.</p><p class="src"><code>.chg</code> · <code>--fs-sec</code> 22px 700 · 02</p></div>
+        <div class="pt-v"><p class="chg" style="margin-top:0"><span><span class="up">+$791.80</span> <span class="up">+0.76%</span></span><span class="when">전일 대비</span></p></div></div>
+      <div class="pt"><div class="pt-k"><b>구역 제목</b><p class="note">구역 이름. 옆 회색 글자는 코드값·수량 같은 보조.</p><p class="src"><code>.sec-h</code> · <code>--fs-sec</code> 22px 800 · 02·03·05</p></div>
+        <div class="pt-v"><p class="sec-h">애플<span>AAPL · 30주 보유</span></p><p class="sub-h">6종목 중 4종목 수익 · 선택하면 아래 차트에 표시돼요</p></div></div>
+      <div class="pt"><div class="pt-k"><b>화면 제목 · 확인 창 제목</b><p class="note">화면 이름, 대시보드의 상태 문장, 켜고 끄기 줄의 상태 낱말.</p><p class="src"><code>.status h1</code> · <code>.run .nm</code> · <code>--fs-title</code> 19px 700 · 좁은 폭 18</p></div>
+        <div class="pt-v"><p class="ty-title">취약점</p></div></div>
+      <div class="pt"><div class="pt-k"><b>목록 이름 · 제품 이름</b><p class="note">고르는 목록의 이름, 입력 칸 값, 상단 바 제품 이름.</p><p class="src"><code>--fs-lg</code> 17px 600(고르면 750) · 02 <code>.pick .nm</code></p></div>
+        <div class="pt-v"><p class="ty-lg">마이크로소프트</p></div></div>
+      <div class="pt"><div class="pt-k"><b>큰 숫자 이름표</b><p class="note">큰 숫자 바로 위 이름. 그 밖에는 쓰지 않아요.</p><p class="src"><code>.lbl</code> · <code>--fs-label</code> 16px 500</p></div>
+        <div class="pt-v"><p class="lbl">총 평가금액</p></div></div>
+      <div class="pt"><div class="pt-k"><b>본문 · 설명 · 부제</b><p class="note">본문은 진하게, 설명 한 줄은 한 단 옅게, 부제는 회색.</p><p class="src"><code>--fs-body</code> 15px · <code>--ink</code> / <code>--ink-2</code> / <code>.sub-h</code> <code>--ink-3</code></p></div>
+        <div class="pt-v"><p class="ty-body">주문 번호 변경만으로 타 회원의 주문 내역 조회 가능.</p><p class="ty-body2">오늘 남은 주문 가능 건수예요. 일 주문 한도 10건 중 8건 사용.</p><p class="sub-h">최근 30일 · 최신순</p></div></div>
+      <div class="pt"><div class="pt-k"><b>사실 묶음 · 작은 버튼</b><p class="note">큰 숫자 옆 판단 재료. 값만 진하게.</p><p class="src"><code>.facts</code> · <code>--fs-md</code> 14px</p></div>
+        <div class="pt-v"><p class="facts"><span>평균 단가<b>212.40</b></span><span>손절가<b>205.00</b></span><span>비중<b>6.3%</b></span></p></div></div>
+      <div class="pt"><div class="pt-k"><b>줄 안 보조 · 단위 · 축</b><p class="note">줄 아래 설명, 표 머리·단위·바닥글, 차트 축.</p><p class="src"><code>.note</code> 13.5 · <code>.unit</code> 13 · 축 12px</p></div>
+        <div class="pt-v"><p class="note">손절가 도달 시 자동 매도해요.</p><p class="unit">5분 간격 · 달러</p><p class="ty-axis">09:30　11:00　13:00　16:00</p></div></div>
+      <div class="pt"><div class="pt-k"><b>코드값</b><p class="note">버전·규칙 이름·경로·요청 줄. 사람이 늘 읽는 종목 코드는 Pretendard.</p><p class="src"><code>code</code> · <code>--mono</code> 0.9em</p></div>
+        <div class="pt-v"><p class="ty-body">버전 <code>0.3.1</code> · 규칙 <code>authz.idor.order</code> · <code>GET /api/orders/10482</code></p></div></div>
+    </div>
+  </section>
+
+  <!-- 2. 색 -->
+  <section class="pt-sec" aria-labelledby="s-color">
+    <h2 class="sec-h" id="s-color">색</h2>
+    <p class="sub-h">강조색이 없어요. 색은 오르내림과 상태에만. 값은 tokens.css에서 바로 읽어요.</p>
+    <div class="pt-list" id="swatches"></div>
+  </section>
+
+  <!-- 3. 간격 -->
+  <section class="pt-sec" aria-labelledby="s-space">
+    <h2 class="sec-h" id="s-space">간격</h2>
+    <p class="sub-h">01–08과 tokens.css 부품에서 실제로 쓰는 단계만이에요. 변수 이름이 곧 px예요.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>화면 틀</b><p class="note">폭과 구역 사이는 이 값으로 고정.</p></div>
+        <div class="pt-v"><p class="facts"><span>본문 최대 폭<b>1240</b></span><span>화면 좌우<b>48 · 좁은 폭 20</b></span><span>두 열 사이<b>72</b></span><span>구역 사이<b>120 · 좁은 폭 80</b></span><span>버튼·칸 높이<b>34 · 좁은 폭 44</b></span><span>목록 줄<b>약 56</b></span></p></div></div>
+      <div class="pt"><div class="pt-k"><b>묶음 안 단계</b><p class="note">막대 길이가 그 간격이에요. 오른쪽은 대표 자리.</p></div>
+        <div class="pt-v"><ul class="sp" id="spaces"></ul></div></div>
+    </div>
+  </section>
+
+  <!-- 4. 버튼 -->
+  <section class="pt-sec" aria-labelledby="s-btn">
+    <h2 class="sec-h" id="s-btn">버튼</h2>
+    <p class="sub-h">진한 버튼은 그 자리의 할 일 하나에만. 나머지는 회색 면.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>주 버튼</b><p class="note">그 화면·창에서 할 일 하나. 동사로.</p><p class="src"><code>.btn.btn-primary</code> · 05 저장, 03 재점검, 01 다시 시작</p></div>
+        <div class="pt-v line"><button type="button" class="btn btn-primary">저장</button><button type="button" class="btn btn-primary">조치 완료 · 재점검</button></div></div>
+      <div class="pt"><div class="pt-k"><b>보조 버튼</b><p class="note">주 버튼 옆의 다른 할 일, 목록 줄 안 버튼.</p><p class="src"><code>.btn</code> · 05 되돌리기·삭제, 03 이전·다음</p></div>
+        <div class="pt-v line"><button type="button" class="btn">되돌리기</button><button type="button" class="btn">위험 수용</button><button type="button" class="btn">삭제</button></div></div>
+      <div class="pt"><div class="pt-k"><b>위험한 할 일</b><p class="note">빨강 버튼은 없어요(빨강은 오름 전용). 회색 면 + 갈색 글자 버튼 → 확인 창에서 진한 버튼으로 실행.</p><p class="src"><code>.btn.btn-risk</code> · 05 자동매매 중지</p></div>
+        <div class="pt-v line"><button type="button" class="btn btn-risk">중지</button><span class="cap">→ 확인 창</span><button type="button" class="btn">계속 실행</button><button type="button" class="btn btn-primary">중지</button></div></div>
+      <div class="pt"><div class="pt-k"><b>회색 면 위 버튼</b><p class="note">회색 면 안의 할 일은 흰 면 버튼.</p><p class="src"><code>.btn.on-face</code> · 06 일부만 실패</p></div>
+        <div class="pt-v w8"><div class="face" style="padding:var(--s-16)"><button type="button" class="btn on-face">다시 불러오기</button></div></div></div>
+      <div class="pt"><div class="pt-k"><b>글자 버튼 · 접힌 칸 줄</b><p class="note">버튼 모양이 과한 곳: 고칠 칸으로 가기, 다른 화면 보기. 평소 안 보는 코드값은 접힌 칸 줄.</p><p class="src"><code>.btn-text</code> · 04 주문 내역, 05 입력 오류, 08 점검 도구에서 보기 · <code>.pmore</code> 03</p></div>
+        <div class="pt-v w4"><p><a class="btn-text" href="#s-field">일 주문 한도</a></p><details class="pmore"><summary>점검 이력 · 식별 정보</summary><dl><dt>점검 규칙</dt><dd><code>authz.idor.order</code></dd><dt>CWE</dt><dd><code>CWE-639</code></dd></dl></details></div></div>
+      <div class="pt"><div class="pt-k"><b>크기</b><p class="note">넓은 폭 34px. 좁은 폭과 입력 칸 옆에서는 44px.</p><p class="src"><code>--ctl</code> · <code>--ctl-touch</code> · 05 <code>.add .btn</code></p></div>
+        <div class="pt-v line"><button type="button" class="btn">34px</button><button type="button" class="btn" style="min-height:var(--ctl-touch)">44px · 칸 옆</button></div></div>
+      <div class="pt"><div class="pt-k"><b>비활성 · 진행 중 · 포커스</b><p class="note">바꾼 곳이 없으면 꺼짐. 저장 중엔 글자를 바꾸고 꺼짐. 진한 버튼은 꺼져도 옅은 진한 면이라 보조 버튼과 섞이지 않아요. 포커스는 2px 진한 윤곽.</p><p class="src"><code>:disabled</code> · <code>--primary-off</code> · 05 저장하는 중… · <code>:focus-visible</code></p></div>
+        <div class="pt-v line"><button type="button" class="btn btn-primary" disabled>저장</button><button type="button" class="btn" disabled>이전</button><button type="button" class="btn btn-primary" disabled>저장하는 중…</button><button type="button" class="btn btn-primary show-focus" tabindex="-1">포커스</button></div></div>
+    </div>
+  </section>
+
+  <!-- 5. 입력 칸 -->
+  <section class="pt-sec x05" aria-labelledby="s-field">
+    <h2 class="sec-h" id="s-field">입력 칸</h2>
+    <p class="sub-h">05 입력 줄 그대로. 왼쪽 이름·설명, 오른쪽 칸·범위·오류.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>숫자 칸 · 단위 · 범위</b><p class="note">값을 적는 칸. 단위는 칸 안 오른쪽, 범위는 칸 아래.</p><p class="src"><code>.irow</code> · <code>.field</code> 44px · 테두리 <code>--field-line</code> · 값 17px 700</p></div>
+        <div class="pt-v w8"><div class="irow" style="border-top:0;padding-top:0"><label for="f-week">주간 손실 한도</label><p class="note" id="f-week-h">초과 시 다음 주 월요일까지 신규 매수를 중지해요.</p>
+          <div class="ctl"><span class="field"><input id="f-week" inputmode="decimal" value="5.0" aria-describedby="f-week-r f-week-h"><span class="u" aria-hidden="true">%</span></span><p class="rng" id="f-week-r">1.0–10.0% · 0.1 단위</p></div></div></div></div>
+      <div class="pt"><div class="pt-k"><b>바꾼 값</b><p class="note">저장 전에 바꾼 칸은 범위 끝에 기존 값. 비교 표를 따로 두지 않아요.</p><p class="src">05 <code>.rng b</code></p></div>
+        <div class="pt-v w8"><div class="irow" style="border-top:0;padding-top:0"><label for="f-day">일 손실 한도</label><p class="note" id="f-day-h">당일 계좌 손실률이 한도에 닿으면 그날 신규 매수를 중지해요.</p>
+          <div class="ctl"><span class="field"><input id="f-day" inputmode="decimal" value="1.5" aria-describedby="f-day-r f-day-h"><span class="u" aria-hidden="true">%</span></span><p class="rng" id="f-day-r">0.5–5.0% · 0.1 단위 · 기존 <b>2.0</b></p></div></div></div></div>
+      <div class="pt"><div class="pt-k"><b>오류</b><p class="note">칸을 떠날 때·저장할 때. 테두리와 글자 <code>--stop</code>, 앞에 ×, 할 말은 고치는 법.</p><p class="src">05 <code>.field[data-bad]</code> · <code>.err</code></p></div>
+        <div class="pt-v w8"><div class="irow" style="border-top:0;padding-top:0"><label for="f-orders">일 주문 한도</label><p class="note" id="f-orders-h">매수·매도 주문 합계예요.</p>
+          <div class="ctl"><span class="field" data-bad><input id="f-orders" inputmode="numeric" value="25" aria-invalid="true" aria-describedby="f-orders-r f-orders-e f-orders-h"><span class="u" aria-hidden="true">건</span></span><p class="rng" id="f-orders-r">1–20건 · 기존 <b>10</b></p><p class="err" id="f-orders-e">× 1–20건 사이로 입력해 주세요.</p></div></div></div></div>
+      <div class="pt"><div class="pt-k"><b>시각 한 쌍</b><p class="note">시작–끝. 가운데 정렬, 사이에 –.</p><p class="src">05 <code>.field.time</code> 96px</p></div>
+        <div class="pt-v"><div class="pair"><label for="f-t0" class="vh">시작 시각</label><span class="field time"><input id="f-t0" inputmode="numeric" value="09:45"></span><span aria-hidden="true">–</span><label for="f-t1" class="vh">종료 시각</label><span class="field time"><input id="f-t1" inputmode="numeric" value="15:30"></span></div></div></div>
+      <div class="pt"><div class="pt-k"><b>글자 칸 + 버튼</b><p class="note">목록에 하나 추가. 버튼도 44px로 맞춰요.</p><p class="src">05 <code>.field.code</code> · <code>.add</code></p></div>
+        <div class="pt-v"><div class="add"><label for="tk-in">종목 추가</label><span class="field code"><input id="tk-in" autocomplete="off" spellcheck="false" placeholder="종목 코드 (예: AMZN)"></span><button type="button" class="btn">추가</button></div></div></div>
+      <div class="pt"><div class="pt-k"><b>찾기 칸</b><p class="note">목록 위에서 걸러 찾기. 값 칸과 같은 테두리·모서리, 높이는 옆 칸 고르기 묶음과 같은 40px(좁은 폭 44).</p><p class="src">03 <code>.find</code> · 테두리 <code>--field-line</code></p></div>
+        <div class="pt-v w8"><div class="tools"><label class="vh" for="q">취약점명·대상·URL 검색</label><input class="find" id="q" type="search" placeholder="취약점명·대상·URL 검색" autocomplete="off"><div class="seg on-white" role="group" aria-label="정렬 견본"><button type="button" aria-pressed="true">위험도순</button><button type="button" aria-pressed="false">최신순</button></div></div></div></div>
+      <div class="pt"><div class="pt-k"><b>불러오는 중 · 입력 오류 모음 · 저장 줄</b><p class="note">칸 자리는 막대. 저장을 누르면 입력 오류를 회색 면에 모으고, 저장 줄에 변경 건수.</p><p class="src">05 <code>.sk</code> · <code>.fix</code> · <code>.save</code>(05에서는 아래 붙음)</p></div>
+        <div class="pt-v w8"><div class="line"><span class="sk" style="width:148px;height:44px"></span><span class="sk" style="width:120px"></span></div>
+          <div class="fix"><h3>입력 오류 1건</h3><ul><li><a class="btn-text" href="#f-orders">일 주문 한도</a></li></ul></div>
+          <div class="save"><button type="button" class="btn btn-primary">저장</button><button type="button" class="btn">되돌리기</button><p class="say">변경 <b>2건</b> · 저장 시 다음 주문부터 적용</p></div>
+          <div class="save"><button type="button" class="btn btn-primary">저장</button><button type="button" class="btn">되돌리기</button><p class="say" data-tone="stop">× 저장 실패 · 입력한 값은 유지되니 다시 저장해 주세요.</p></div></div></div>
+    </div>
+  </section>
+
+  <!-- 6. 고르기 -->
+  <section class="pt-sec" aria-labelledby="s-pick">
+    <h2 class="sec-h" id="s-pick">고르기 · 켜고 끄기 · 탭 · 거르기</h2>
+    <p class="sub-h">고른 것은 면이 바뀌고 굵어져요. 색 띠·밑줄 없이.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>메뉴(상단 탭)</b><p class="note">화면 5개 이하. 지금 화면은 회색 면 + 굵게, 새로 볼 것만 숫자.</p><p class="src"><code>.menu</code> · 01·03·05 · 6개 이상은 왼쪽 메뉴</p></div>
+        <div class="pt-v"><nav class="menu" aria-label="메뉴 견본" style="flex-wrap:wrap"><a href="#s-pick">대시보드</a><a href="#s-pick" aria-current="page">취약점 <span class="n" data-tone="new">3<span class="vh">건 신규</span></span></a><a href="#s-pick">점검 대상</a><a href="#s-pick">보고서</a></nav></div></div>
+      <div class="pt"><div class="pt-k"><b>거르기(흰 바탕 위)</b><p class="note">목록을 상태로 거르기·정렬. 옆 숫자는 그 상태의 건수.</p><p class="src"><code>.seg.on-white</code> · 02 오늘 주문, 03 거르기</p></div>
+        <div class="pt-v"><div class="seg on-white scroll" role="group" aria-label="상태로 거르기 견본"><button type="button" aria-pressed="true">미조치<span class="n">9</span></button><button type="button" aria-pressed="false">조치 완료<span class="n">3</span></button><button type="button" aria-pressed="false">위험 수용<span class="n">2</span></button><button type="button" aria-pressed="false">전체<span class="n">14</span></button></div></div></div>
+      <div class="pt"><div class="pt-k"><b>칸 고르기(회색 면 위)</b><p class="note">차트 기간처럼 면 안에서 고르기. 바탕 없이, 고른 것만 흰 면.</p><p class="src"><code>.face</code> 안 <code>.seg</code> · 02 차트 기간</p></div>
+        <div class="pt-v w8"><div class="face chart-face"><div class="face-top"><div class="seg" role="group" aria-label="기간 견본"><button type="button" aria-pressed="true">당일</button><button type="button" aria-pressed="false">1주</button><button type="button" aria-pressed="false">1개월</button><button type="button" aria-pressed="false">3개월</button></div><span class="unit">5분 간격 · 달러</span></div></div></div></div>
+      <div class="pt"><div class="pt-k"><b>켜고 끄기</b><p class="note">저장 없이 바로 바뀌는 것. 스위치 대신 상태 사각 + 낱말 + 동사 버튼. 멈춤이면 줄 전체 회색 면.</p><p class="src"><code>.run</code> · 05 · 01 제목 자리와 같은 사각·글자(19px)</p></div>
+        <div class="pt-v w8"><section class="run" data-tone="ok" aria-label="켜짐 견본"><div><p class="nm">자동매매 실행 중</p><p class="note">11월 20일 09:12부터 · 중지하면 신규 주문이 즉시 멈춰요</p></div><button type="button" class="btn btn-risk">중지</button></section>
+          <section class="run" data-tone="stop" aria-label="중지 견본"><div><p class="nm">자동매매 중지</p><p class="note">11월 20일 14:32부터 · 손절 주문은 유지 중</p></div><button type="button" class="btn btn-primary">다시 시작</button></section></div></div>
+      <div class="pt"><div class="pt-k"><b>체크</b><p class="note">확인 창 안 덧붙이는 선택 하나. 44px 줄 전체가 누르는 곳.</p><p class="src">05 <code>.chk</code></p></div>
+        <div class="pt-v"><label class="chk"><input type="checkbox">미체결 주문 2건도 취소</label><label class="chk"><input type="checkbox" checked>미체결 주문 2건도 취소</label></div></div>
+    </div>
+  </section>
+
+  <!-- 7. 목록과 표 -->
+  <section class="pt-sec" aria-labelledby="s-table">
+    <h2 class="sec-h" id="s-table">목록과 표</h2>
+    <p class="sub-h">흰 바탕 위 가는 선, 줄 높이 약 56px. 회색 면은 고른 줄·걸린 줄에만.</p>
+    <div class="pt-list">
+      <div class="pt wide"><div class="pt-k"><b>기록 표 · 머리 · 걸린 줄</b><p class="note">시간순 기록. 수량·가격은 오른쪽 정렬, 규칙에 걸린 줄만 회색 면 + ×.</p><p class="src">02 <code>.trow</code> · <code>.trow.th</code> · <code>.trow.flag</code></p></div>
+        <div class="pt-v"><div class="ord" role="table" aria-label="주문 견본">
+          <div class="trow th" role="row"><span role="columnheader">시각</span><span role="columnheader">종목</span><span role="columnheader">구분</span><span role="columnheader" class="r">수량</span><span role="columnheader" class="r">가격</span><span role="columnheader">상태</span><span role="columnheader">비고</span></div>
+          <div class="trow" role="row"><span class="t" role="cell">14:20</span><span class="nm" role="cell">엑슨모빌<small>XOM</small></span><span class="c-side" role="cell"><span class="down">매도</span></span><span class="c-qty r" role="cell">5주</span><span class="c-px r" role="cell">117.50</span><span class="st" role="cell">미체결</span><span class="why" role="cell">지정가 매도 대기</span></div>
+          <div class="trow flag" role="row"><span class="t" role="cell">11:02</span><span class="nm" role="cell">ARK 이노베이션 ETF<small>ARKK</small></span><span class="c-side" role="cell"><span class="up">매수</span></span><span class="c-qty r" role="cell">40주</span><span class="c-px r" role="cell">58.40</span><span class="st" role="cell">× 거부</span><span class="why" role="cell">매수 허용 종목 아님</span></div>
+          <div class="trow" role="row"><span class="t" role="cell">10:31</span><span class="nm" role="cell">JP모건<small>JPM</small></span><span class="c-side" role="cell"><span class="up">매수</span></span><span class="c-qty r" role="cell">20주</span><span class="c-px r" role="cell">243.10</span><span class="st" role="cell">체결</span><span class="why" role="cell">손절가 222.00 동시 설정</span></div>
+        </div></div></div>
+      <div class="pt x03"><div class="pt-k"><b>누르는 표 줄 · 고른 줄</b><p class="note">줄을 눌러 옆에 상세를 여는 목록. 고른 줄은 회색 면 + 이름 굵게.</p><p class="src">03 <code>.trow.frow</code>(줄 전체가 button)</p></div>
+        <div class="pt-v w8"><div class="trow th frow" aria-hidden="true"><span>위험도</span><span>취약점</span><span>상태</span><span class="r">발견일</span></div>
+          <ul class="sel-group">
+            <li><button type="button" class="trow frow" aria-pressed="true"><span class="c-sev"><span class="sev" data-lv="4"><span class="m" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="w">치명</span></span></span><span class="c-nm"><span class="nm">비인가 사용자의 타인 주문 정보 열람</span><span class="wh">주문 조회 · shop.example.test</span></span><span class="st" data-st="new">신규</span><span class="c-day r t">오늘</span></button></li>
+            <li><button type="button" class="trow frow" aria-pressed="false"><span class="c-sev"><span class="sev" data-lv="3"><span class="m" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="w">높음</span></span></span><span class="c-nm"><span class="nm">로그인 시도 횟수 제한 미흡</span><span class="wh">로그인 · shop.example.test</span></span><span class="st" data-st="check">확인 중</span><span class="c-day r t">어제</span></button></li>
+            <li><button type="button" class="trow frow" aria-pressed="false"><span class="c-sev"><span class="sev" data-lv="2"><span class="m" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="w">중간</span></span></span><span class="c-nm"><span class="nm">HTTP 평문 통신 허용</span><span class="wh">관리자 메인 · admin.example.test</span></span><span class="st" data-st="fixed">조치 완료</span><span class="c-day r t">11월 10일</span></button></li>
+          </ul></div></div>
+      <div class="pt"><div class="pt-k"><b>고르는 목록</b><p class="note">눌러서 아래 구역을 바꾸는 짧은 목록(판단 재료 4칸).</p><p class="src">02 <code>.pick</code> · <code>.sum</code></p></div>
+        <div class="pt-v w4"><ul class="sel-group">
+          <li><button type="button" class="pick" aria-pressed="true"><span class="nm">애플</span><span class="pc up">+4.12%</span><span class="s">AAPL · 30주<span class="see"> · 차트 표시 중</span></span><span class="pv up">+$262.50</span></button></li>
+          <li><button type="button" class="pick" aria-pressed="false"><span class="nm">유나이티드헬스</span><span class="pc down">−2.65%</span><span class="s">UNH · 12주</span><span class="pv down">−$163.20</span></button></li>
+        </ul><p class="sum"><span>평가손익 합계</span><b class="up">+$1,046.40</b></p></div></div>
+      <div class="pt"><div class="pt-k"><b>한도 줄 · 막대</b><p class="note">값 / 한도와 얼마나 찼는지. 아래 한 줄에 남은 여유.</p><p class="src">02 <code>.lrow</code> · <code>.bar</code></p></div>
+        <div class="pt-v w4"><ul>
+          <li class="lrow"><span class="nm">주간 손실</span><span class="v"><span class="down">−1.2%</span><small> / 한도 −5.0%</small></span><span class="bar" aria-hidden="true"><i style="width:24%"></i></span><span class="note">한도까지 3.8%p · 도달 시 신규 매수 중지</span></li>
+          <li class="lrow"><span class="nm">매수 가능 시간</span><span class="v">09:45–15:30<small> 뉴욕</small></span><span class="bar win" role="img" aria-label="정규장 중 매수 가능 09:45–15:30, 현재 14:32"><i style="left:3.85%;width:88.46%"></i><span class="now" style="left:77.44%"></span></span><span class="note">손절·매도 주문은 장 마감까지 가능</span></li>
+        </ul></div></div>
+      <div class="pt"><div class="pt-k"><b>빈 결과 · 불러오는 중</b><p class="note">빈 결과는 한 줄 문장(조건에 안 맞으면 버튼 하나). 불러오는 중은 줄 자리에 막대.</p><p class="src"><code>.empty</code> · 03 <code>.sk-rows</code></p></div>
+        <div class="pt-v w8"><p class="empty">“쿠키” 검색 결과가 미조치에 없어요. 전체에는 1건 있어요.<button type="button" class="btn">전체에서 보기</button></p>
+          <ul class="sk-rows" aria-label="불러오는 중 견본"><li><span class="sk" style="width:96px"></span><span class="sk" style="width:62%"></span></li><li><span class="sk" style="width:96px"></span><span class="sk" style="width:48%"></span></li></ul></div></div>
+    </div>
+  </section>
+
+  <!-- 8. 표시 -->
+  <section class="pt-sec" aria-labelledby="s-mark">
+    <h2 class="sec-h" id="s-mark">위험도 · 상태 · 오르내림</h2>
+    <p class="sub-h">색만으로 말하지 않아요. 칸 수·낱말·부호가 뜻을 지고 색은 거들어요.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>위험도(심각도)</b><p class="note">점검 결과의 단계: 치명 · 높음 · 중간 · 낮음. 채운 칸 수 = 단계, 가장 높은 단계만 굵게. 색 없음.</p><p class="src"><code>.sev</code> · 03·06·08 · 빈 칸 <code>--sev-off</code></p></div>
+        <div class="pt-v line" id="sevs"></div></div>
+      <div class="pt"><div class="pt-k"><b>상태 사각 + 낱말</b><p class="note">실행 중·중지 둘뿐. 경고·에러·한도 초과도 <code>--stop</code> 하나에 낱말로 구분. 깜빡이지 않아요.</p><p class="src">01 <code>.status</code> · 05 <code>.run</code> · <code>--mark</code> 9px</p></div>
+        <div class="pt-v line"><span class="run" data-tone="ok" style="margin:0;padding:0"><span class="nm">실행 중</span></span><span class="run" data-tone="stop" style="margin:0;padding:0"><span class="nm">중지</span></span><span class="clock" data-tone="stop"><b>14:32 이후 끊김</b></span></div></div>
+      <div class="pt"><div class="pt-k"><b>오르내림 숫자</b><p class="note">돈·가격 변화에만. 부호 늘(+, 진짜 마이너스 −), 상승 빨강·하락 파랑, 0은 부호·색 없이. 기준(전일 대비 등)을 붙여요.</p><p class="src"><code>.up</code> · <code>.down</code> · 02</p></div>
+        <div class="pt-v"><p class="ty-body"><span class="up">+$791.80 +0.76%</span>　<span class="down">−$43.20 −0.31%</span>　<span>0.00%</span></p>
+          <p class="ty-body">매매 구분: <span class="up">매수</span> · <span class="down">매도</span>　<span class="cap">(오르내림 없는 도구는 이 두 색을 쓰지 않아요)</span></p></div></div>
+    </div>
+  </section>
+
+  <!-- 9. 회색 면 -->
+  <section class="pt-sec" aria-labelledby="s-face">
+    <h2 class="sec-h" id="s-face">회색 면 묶음</h2>
+    <p class="sub-h">회색 면은 이 자리들에만. 카드처럼 아무 곳에나 두지 않아요. 모서리 10px, 그림자 없음.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>차트 면</b><p class="note">차트는 늘 회색 면 위. 위에 기간 고르기와 단위, 가로 눈금선만.</p><p class="src"><code>.face.chart-face</code> · 차트 전체는 02</p></div>
+        <div class="pt-v w8"><figure class="face chart-face"><div class="face-top"><div class="seg" role="group" aria-label="기간 견본 2"><button type="button" aria-pressed="true">오늘</button><button type="button" aria-pressed="false">1주</button></div><span class="unit">5분 간격 · 달러</span></div>
+          <div class="chart-host"><svg class="ch" width="100%" height="120" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="견본 선 차트. 기준선 아래에서 시작해 위로 끝남.">
+            <defs><linearGradient id="g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="fill-top up"/><stop offset="1" class="fill-bot up"/></linearGradient></defs>
+            <line class="grid" x1="0" x2="600" y1="10" y2="10" vector-effect="non-scaling-stroke"/><line class="grid" x1="0" x2="600" y1="60" y2="60" vector-effect="non-scaling-stroke"/><line class="grid" x1="0" x2="600" y1="110" y2="110" vector-effect="non-scaling-stroke"/>
+            <path d="M0 78 L60 82 L120 70 L180 74 L240 58 L300 62 L360 44 L420 50 L480 34 L540 38 L600 24 L600 110 L0 110 Z" fill="url(#g1)"/>
+            <line class="base" x1="0" x2="600" y1="72" y2="72" vector-effect="non-scaling-stroke"/>
+            <path class="series up" d="M0 78 L60 82 L120 70 L180 74 L240 58 L300 62 L360 44 L420 50 L480 34 L540 38 L600 24" vector-effect="non-scaling-stroke"/>
+          </svg></div></figure></div></div>
+      <div class="pt"><div class="pt-k"><b>멈춤 제목 줄</b><p class="note">멈춤·끊김일 때 제목 줄 전체. 오른쪽 할 일 버튼 하나.</p><p class="src">01 <code>.status[data-tone=stop]</code> · 05 켜고 끄기 줄도 같은 면·같은 글자</p></div>
+        <div class="pt-v w8"><div class="status demo" data-tone="stop" aria-label="중지 제목 견본"><p class="ttl">점검 중지</p><p>점검 대상 <b>30분</b>째 응답 없음 · 발견한 취약점은 유지돼요</p><button type="button" class="btn btn-primary">다시 시작</button></div></div></div>
+      <div class="pt"><div class="pt-k"><b>증거 묶음</b><p class="note">상세 안에서 "확인 방법"의 증적. 요청 줄만 Mono.</p><p class="src">03 <code>.face.evi</code></p></div>
+        <div class="pt-v w4"><ul class="face evi"><li><code>GET /api/orders/10482</code><span>응답 200 · 타 회원 주문 조회됨</span></li><li><code>GET /api/orders/10483</code><span>응답 200 · 타 회원 주문 조회됨</span></li></ul></div></div>
+      <div class="pt"><div class="pt-k"><b>그 밖의 회색 면</b><p class="note">걸린 표 줄(위 기록 표), 고른 줄, 고칠 곳 모음(입력 칸), 맨 위 샘플 띠, 아래 견본 메모.</p><p class="src"><code>--face</code> 하나</p></div>
+        <div class="pt-v"><p class="cap">이 다섯과 위 셋 밖에서는 회색 면을 쓰지 않아요.</p></div></div>
+    </div>
+  </section>
+
+  <!-- 10. 알림·확인 창 -->
+  <section class="pt-sec x05" aria-labelledby="s-dialog">
+    <h2 class="sec-h" id="s-dialog">확인 창 · 짧은 알림</h2>
+    <p class="sub-h">위험한 쪽만 묻고, 결과는 짧게 알려요. 실제로 여닫는 모습은 05에서.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>확인 창</b><p class="note">되돌리기 어려운 할 일 앞. 질문 제목 + 남는 것·바뀌는 것 + 동사 버튼. 처음 포커스는 안전한 쪽.</p><p class="src">05 <code>dialog.cf</code> · 흰 면 · 뒤 <code>--scrim</code></p></div>
+        <div class="pt-v"><div class="shot-scrim" inert><div class="shot-cf cf-box"><h2>자동매매를 중지할까요?</h2><p>중지하면 신규 주문을 내지 않아요. 다시 시작할 때까지 유지돼요.</p><ul><li>설정된 손절 주문 <b>6건</b>은 유지되어 손절가 도달 시 체결돼요</li><li>미체결 주문 <b>2건</b>은 아래에서 선택하세요</li></ul><label class="chk"><input type="checkbox">미체결 주문 2건도 취소</label><div class="cf-act"><button type="button" class="btn">계속 실행</button><button type="button" class="btn btn-primary">중지</button></div></div></div>
+          <p class="cap"><a href="05-form.html">05에서 열어 보기</a> · Esc·가림막으로 닫히고 연 버튼으로 포커스가 돌아가요</p></div></div>
+      <div class="pt"><div class="pt-k"><b>짧은 알림</b><p class="note">끝난 일의 결과. 화면 아래 가운데, 5초 뒤 사라짐. 버튼 없음. 실패는 알림이 아니라 그 자리 글자로.</p><p class="src">05 <code>.toast-in</code> · <code>role="status"</code></p></div>
+        <div class="pt-v"><div class="shot-toasts"><div class="toast-in"><b>매매 규칙을 저장했어요</b><span>다음 주문부터 적용돼요</span></div><div class="toast-in"><b>변경 사항을 되돌렸어요</b></div></div></div></div>
+    </div>
+  </section>
+
+  <!-- 11. 아이콘·기호 -->
+  <section class="pt-sec" aria-labelledby="s-icon">
+    <h2 class="sec-h" id="s-icon">아이콘 · 기호 · 선</h2>
+    <p class="sub-h">아이콘과 이모지는 쓰지 않아요. 글자와 아래 기호만.</p>
+    <div class="pt-list">
+      <div class="pt"><div class="pt-k"><b>쓰는 기호</b><p class="note">뜻이 정해진 글자 기호. 같은 뜻에 다른 기호를 쓰지 않아요.</p></div>
+        <div class="pt-v"><ul class="sym">
+          <li><span class="g">×</span><span>오류·거부 문장 앞. "× 거부", "× 1–20건 사이로…" (02·05)</span></li>
+          <li><span class="g">·</span><span>한 줄 안 구분. "AAPL · 30주" (모든 화면)</span></li>
+          <li><span class="g">−</span><span>마이너스. 하이픈(-)이 아니라 U+2212 (02)</span></li>
+          <li><span class="g">–</span><span>범위. "09:45–15:30", "0.5–5.0%" (02·05)</span></li>
+          <li><span class="g">→</span><span>바꾼 값의 전→후. "2.5% → 2.0%" (05 변경 이력)</span></li>
+          <li><span class="g">…</span><span>진행 중. "저장하는 중…" (05)</span></li>
+        </ul></div></div>
+      <div class="pt"><div class="pt-k"><b>선 굵기</b><p class="note">세 가지뿐: 1px 경계, 2px 포커스·지금 표시, 2.5px 차트 선.</p></div>
+        <div class="pt-v"><ul class="wt">
+          <li><svg class="ln" height="8" aria-hidden="true"><line x1="0" x2="100%" y1="4" y2="4" stroke="var(--hair)" stroke-width="1"/></svg><span>1px <code>--hair</code> · 줄 사이 선</span></li>
+          <li><svg class="ln" height="8" aria-hidden="true"><line x1="0" x2="100%" y1="4" y2="4" stroke="var(--field-line)" stroke-width="1"/></svg><span>1px <code>--field-line</code> · 입력 칸·찾기 칸 테두리</span></li>
+          <li><svg class="ln" height="8" aria-hidden="true"><line x1="0" x2="100%" y1="4" y2="4" stroke="var(--chart-base)" stroke-width="1" stroke-dasharray="3 4"/></svg><span>1px 점선 <code>--chart-base</code> · 차트 기준선</span></li>
+          <li><svg class="ln" height="8" aria-hidden="true"><line x1="0" x2="100%" y1="4" y2="4" stroke="var(--ink)" stroke-width="2"/></svg><span>2px <code>--ink</code> · 포커스 윤곽, 막대의 "지금"</span></li>
+          <li><svg class="ln" height="8" aria-hidden="true"><line x1="0" x2="100%" y1="4" y2="4" stroke="var(--up)" stroke-width="2.5" stroke-linecap="round"/></svg><span>2.5px <code>--chart-line-w</code> · 차트 선</span></li>
+        </ul></div></div>
+      <div class="pt"><div class="pt-k"><b>작은 표시 크기</b><p class="note">아이콘 대신 쓰는 도형. 이 크기 밖으로 만들지 않아요.</p></div>
+        <div class="pt-v"><ul class="wt">
+          <li><span><span class="mark-sq"></span></span><span>9px 사각 · 모서리 2 · 상태 표시, 심각도 칸(사이 2px)</span></li>
+          <li><span><span class="user" aria-hidden="true">나</span></span><span>32px 동그라미 · 사용자(로그인 있는 도구만)</span></li>
+          <li><span class="bar" style="display:block;margin:0"><i style="width:60%"></i></span><span>6px 막대 · 모서리 3 · 한도 막대</span></li>
+          <li><svg width="16" height="14" aria-hidden="true"><path d="M1 12 L15 12 L8 1 Z" fill="var(--up)"/></svg><span>14px 삼각형 · 차트 위 내 매수(▲ 빨강)·매도(▼ 파랑)만</span></li>
+        </ul></div></div>
+    </div>
+  </section>
+
+  <footer class="foot"><span>고정 디자인 틀 · 부품 시트</span><span>출처: tokens.css · 01–08 기준 화면</span></footer>
+</main>
+
+<section class="doc" aria-labelledby="doc-h">
+  <div class="wrap">
+    <h2 id="doc-h">견본 메모 · 07 부품 시트</h2>
+    <p>01–08에 실제로 그려진 부품만 모았다. 부품 모양은 모두 tokens.css에 있고 이 시트는 그것을 그대로 쓴다(시트 쪽 CSS는 배치뿐). 색 값도 tokens.css에서 바로 읽는다.</p>
+    <details>
+      <summary>자리별 규칙</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>자리</th><th>이렇게 한다</th></tr></thead>
+        <tbody>
+          <tr><td>찾는 법</td><td>만들 자리와 같은 역할의 부품을 여기서 고르고, 오른쪽 출처 화면에서 앞뒤 배치를 본다. 여기에 없는 부품이 필요하면 먼저 가장 가까운 것을 쓰고, 정말 없으면 tokens.css에 변수로 더한다.</td></tr>
+          <tr><td>버튼</td><td>진한 버튼은 할 일 하나에만. 위험한 할 일은 회색 면 + 갈색 글자(<code>.btn-risk</code>)이고 확인 창을 거쳐 진한 버튼으로 실행한다. 글자 버튼은 <code>.btn-text</code> 하나, 접힌 칸은 <code>.pmore</code>.</td></tr>
+          <tr><td>입력</td><td>값 칸(05)과 찾기 칸(03)은 같은 테두리(<code>--field-line</code>)·모서리. 높이만 다르다: 값 칸은 늘 44px, 찾기 칸은 옆 칸 고르기 묶음에 맞춰 40px(좁은 폭 44).</td></tr>
+          <tr><td>회색 면</td><td>차트, 고른 줄, 걸린 줄, 멈춤 제목 줄, 증거, 고칠 곳 모음, 샘플 띠, 견본 메모. 이 밖에는 흰 바탕 위 가는 선.</td></tr>
+          <tr><td>색</td><td>빨강·파랑은 돈·가격과 매수·매도에만, 갈색은 중지·오류에만, 초록은 실행 중에만.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>화면끼리 맞춘 부품</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>부품</th><th>어디</th><th>이렇게 맞췄다</th></tr></thead>
+        <tbody>
+          <tr><td>입력 칸</td><td class="k">03 · 05 · 06</td><td>찾기 칸도 값 칸과 같은 <code>--field-line</code> 테두리. 회색 면 경계(흰 위 약 1.1:1)는 칸 경계 3:1을 못 넘어서 버렸다.</td></tr>
+          <tr><td><code>.frow</code> 이름</td><td class="k">03 · 05</td><td>누르는 표 줄은 <code>.frow</code>, 입력 줄은 <code>.irow</code>로 나눴다.</td></tr>
+          <tr><td>상태 줄 글자</td><td class="k">01 · 05</td><td>05 켜고 끄기 줄도 01 제목 자리와 같은 19px(좁은 폭 18).</td></tr>
+          <tr><td>불러오는 중 묶음</td><td class="k">01 · 03 · 08</td><td><code>.sk-line</code> 사이를 12px 하나로.</td></tr>
+          <tr><td>버튼</td><td class="k">tokens.css</td><td>위험 <code>.btn-risk</code>, 글자 <code>.btn-text</code>, 회색 면 위 <code>.btn.on-face</code>를 부품으로. 꺼진 진한 버튼은 <code>--primary-off</code>로 보조 버튼과 구분.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+  var cs = getComputedStyle(document.documentElement);
+  function val(n) { return cs.getPropertyValue(n).trim(); }
+
+  /* ---------- 색: 값은 tokens.css에서 읽는다 ---------- */
+  var COLORS = [
+    ['면', [
+      ['--bg', '바탕. 흰색 하나'],
+      ['--face', '차트 면, 고른 줄, 걸린 줄, 멈춤 줄, 보조 버튼'],
+      ['--face-2', '면 위 빈 막대, 불러오는 중 막대, 보조 버튼 마우스 올림'],
+      ['--hover', '흰 바탕 위 줄에 마우스를 올렸을 때'],
+      ['--scrim', '확인 창 뒤 가림막(--ink에 투명도 0.32)']]],
+    ['글자', [
+      ['--ink', '본문, 큰 숫자, 진한 버튼 면. 흰 위 18.9:1'],
+      ['--ink-2', '설명 한 줄, 심각도 낱말. 흰 위 11.5:1'],
+      ['--ink-3', '이름표, 단위, 축, 부제. 흰 위 6.1 · 회색 면 위 5.6'],
+      ['--faint', '큰 숫자의 $·소수점만. 3.4:1이라 24px 미만 금지'],
+      ['--on-ink', '진한 버튼·알림 위 글자']]],
+    ['선 · 칸', [
+      ['--hair', '목록 줄 사이 가는 선'],
+      ['--field-line', '입력 칸·찾기 칸 테두리. 흰 위 3.4:1'],
+      ['--primary-off', '꺼진 진한 버튼 면. 보조 버튼과 구분'],
+      ['--sev-off', '심각도 네 칸 중 빈 칸']]],
+    ['오르내림 · 상태', [
+      ['--up', '오름, 매수. 돈·가격에만. 흰 위 5.6'],
+      ['--down', '내림, 매도. 돈·가격에만. 흰 위 6.6'],
+      ['--ok', '실행 중 사각. 흰 위 5.0'],
+      ['--stop', '중지·끊김·오류 글자와 테두리, 위험 버튼 글자. 흰 위 5.6']]],
+    ['차트', [
+      ['--chart-grid', '가로 눈금선'],
+      ['--chart-base', '기준선 점선, 매수·매도 줄기, 인쇄 선'],
+      ['--chart-vol', '거래량 막대'],
+      ['--chart-quiet', '값이 아닌 구간(매수 가능 시간 막대)'],
+      ['--chart-1', '여러 계열 첫째(= --ink-2). 회색 면 위 10.5'],
+      ['--chart-2', '여러 계열 둘째(= --ink-3). 회색 면 위 5.6'],
+      ['--chart-3', '여러 계열 셋째. 회색 면 위 3.1']]]
+  ];
+  var box = document.getElementById('swatches');
+  COLORS.forEach(function (g) {
+    var ul = h('ul', { class: 'sw' });
+    g[1].forEach(function (c) {
+      ul.append(h('li', null,
+        h('i', { style: 'background:var(' + c[0] + ')', 'aria-hidden': 'true' }),
+        h('p', { class: 'nm' }, h('code', null, c[0]), h('span', null, val(c[0])), c[2] ? h('em', null, c[2]) : null),
+        h('p', { class: 'note' }, c[1])));
+    });
+    box.append(h('div', { class: 'pt' },
+      h('div', { class: 'pt-k' }, h('b', null, g[0])),
+      h('div', { class: 'pt-v' }, ul)));
+  });
+
+  /* ---------- 간격: 실제로 쓰는 단계만 (안 쓰는 --s-80, --s-120은 빼 둠) ---------- */
+  var SP = [
+    [2, '칸 고르기 버튼 사이, 메뉴 사이, 심각도 칸 사이'],
+    [3, '칸 고르기 묶음 안쪽, 좁은 폭 표 줄 안'],
+    [4, '이름과 설명 사이, 줄 안 위아래'],
+    [6, '사실 묶음 줄 사이, 칸과 범위 사이, 막대 위'],
+    [8, '버튼 사이, 칸 안 값과 단위 사이'],
+    [10, '상태 사각과 제목, 표 머리 아래'],
+    [12, '큰 숫자 위, 줄 안 열 사이'],
+    [14, '목록 줄 위아래 안쪽, 버튼 좌우 안쪽'],
+    [16, '표 줄 위아래, 회색 면 안쪽'],
+    [18, '구역 제목 → 목록, 차트 면 위쪽 안'],
+    [20, '입력 줄 위아래, 좁은 폭 제목 → 본문'],
+    [22, '상단 바 위'],
+    [24, '표 열 사이, 차트 면 좌우 안쪽'],
+    [28, '제목 자리 → 본문, 확인 창 안쪽'],
+    [32, '입력 줄 이름과 칸 사이, 두 열 목록 사이'],
+    [36, '좁은 폭 제목 자리 위, 견본 메모 위'],
+    [48, '바닥글 아래'],
+    [56, '제목 자리 위, 저장 줄 위'],
+    [64, '입력 묶음 사이, 좁은 폭 구역 사이'],
+    [72, '한 열일 때 오른쪽 열 위'],
+    [96, '바닥글 위, 이 시트의 구역 사이']
+  ];
+  var sp = document.getElementById('spaces');
+  SP.forEach(function (s) {
+    sp.append(h('li', null, h('code', null, '--s-' + s[0]),
+      h('span', null, h('span', { class: 'ruler', style: 'width:var(--s-' + s[0] + ')', 'aria-hidden': 'true' })),
+      h('span', { class: 'note' }, s[1])));
+  });
+
+  /* ---------- 심각도 네 단계 ---------- */
+  var SEV = { 4: '치명', 3: '높음', 2: '중간', 1: '낮음' };
+  var sv = document.getElementById('sevs');
+  [4, 3, 2, 1].forEach(function (lv) {
+    var m = h('span', { class: 'm', 'aria-hidden': 'true' });
+    for (var i = 1; i <= 4; i++) m.append(h('i', { class: i <= lv ? 'on' : null }));
+    sv.append(h('span', { class: 'sev', 'data-lv': String(lv) }, m, h('span', { class: 'w' }, SEV[lv])));
+  });
+
+  /* ---------- 고르기: 같은 묶음 안에서 하나만 눌림 ---------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[aria-pressed]');
+    if (!b) return;
+    var grp = b.closest('.seg, .sel-group');
+    if (!grp) return;
+    grp.querySelectorAll('[aria-pressed]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+  });
+})();
+</script>
+</body>
+</html>

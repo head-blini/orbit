@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 보고서·문서(인쇄·PDF) · 사이트 점검 — 고정 디자인 틀</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* 이 화면만의 배치. 값은 tokens.css 변수만(인쇄 값 --print-*, --page-*도 tokens.css). 예외: 아래 @page 안의 직접 값 */
+.rtools { margin-top: var(--s-28); display: flex; justify-content: space-between; align-items: center; gap: var(--s-12) var(--s-16); flex-wrap: wrap; }
+.rtools .end { display: flex; align-items: center; gap: var(--s-16); flex-wrap: wrap; }
+
+/* 문서: 넓은 폭은 8:4. 왼쪽이 본문, 오른쪽에 차례가 따라 내려온다 */
+.paper { margin-top: var(--s-56); display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 0 var(--gap-col); }
+.paper > * { grid-column: 1; }
+.paper > .toc { grid-column: 2; grid-row: 1 / span 20; align-self: start; position: sticky; top: var(--s-24); }
+
+/* 0. 표지: 이름표 · 제목 · 사실 · 기밀 표시 · 한 문장 결론 */
+.pr-only { display: none; }
+.cv .rep-t { margin-top: var(--s-8); }
+.cv .facts { margin-top: var(--s-16); }
+.conf { margin-top: var(--s-16); font-size: var(--fs-md); font-weight: var(--w-700); }
+.concl { margin-top: var(--s-36); font-size: var(--fs-title); font-weight: var(--w-700); letter-spacing: var(--tr-tight); line-height: 1.45; max-width: 34em; }
+
+/* 차례 */
+.toc h2 { font-size: var(--fs-md); font-weight: var(--w-600); color: var(--ink-3); padding: 0 var(--s-12); }
+.toc ol { margin-top: var(--s-8); }
+.toc a { display: flex; justify-content: space-between; align-items: center; gap: var(--s-12); min-height: var(--ctl); padding: var(--s-4) var(--s-12); border-radius: var(--r-s); text-decoration: none; color: var(--ink-2); font-weight: var(--w-500); }
+@media (hover: hover) { .toc a:hover { background: var(--hover); color: var(--ink); } }
+.toc .pg { display: none; min-width: 3ch; text-align: right; color: var(--ink-3); }
+
+/* 구역 */
+.rs { margin-top: var(--s-72); }
+.rs > .sub-h { margin-top: var(--s-6); }
+.rs > h3 { margin-top: var(--s-36); font-size: var(--fs-body); font-weight: var(--w-700); }
+.rs > h3 + * { margin-top: var(--s-10); }
+.para { margin-top: var(--s-16); color: var(--ink-2); max-width: 44em; }
+
+/* 이름 · 값 묶음(전체 평가, 범위, 발견 머리, 부록) */
+/* 이름 열 폭은 문서 전체에서 하나(108px): 범위 · 발견 머리 · 발견 칸 이름 · 부록이 같은 세로줄에 선다 */
+.kv { margin-top: var(--s-16); display: grid; grid-template-columns: calc(var(--s-96) + var(--s-12)) minmax(0, 1fr); gap: var(--s-8) var(--s-24); font-size: var(--fs-md); }
+.kv dt { color: var(--ink-3); }
+.kv dd { color: var(--ink); }
+.kv dd b { font-weight: var(--w-700); }
+
+/* 1. 경영진 요약: 큰 숫자 하나 + 위험도별 건수 표를 나란히 */
+.ex-n { margin-top: var(--s-28); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-20) var(--s-48); align-items: start; }
+.ex-n .rt { margin-top: 0; }
+.kn .mid { margin-top: var(--s-10); }
+.kn .lead { margin-top: var(--s-10); color: var(--ink-2); }
+
+/* 줄 목록: 핵심 위험 · 우선 조치 · 잘된 점 · 한계 */
+.lst li { display: grid; grid-template-columns: var(--s-24) minmax(0, 1fr); gap: var(--s-2) var(--s-8); padding: var(--s-10) 0; border-top: 1px solid var(--hair); font-size: var(--fs-md); color: var(--ink-2); }
+.lst li > b { color: var(--ink); font-weight: var(--w-700); }
+.lst .n { color: var(--ink-3); }
+.lst .d { grid-column: 2; }
+.lst.plain li { grid-template-columns: minmax(0, 1fr); }
+.lst.plain .d { grid-column: 1; }
+.lst.when li { grid-template-columns: calc(var(--s-96) + var(--s-12)) minmax(0, 1fr); gap: var(--s-2) var(--s-24); }
+.lst.when li > b { font-weight: var(--w-600); }
+.ref { color: var(--ink-3); }
+
+/* 표: 02 기록 표와 같은 줄(가는 선, 머리 13px 회색) */
+.rt { width: 100%; margin-top: var(--s-20); border-collapse: collapse; font-size: var(--fs-body); }
+.rs > h3 + .rt { margin-top: var(--s-10); }
+.rt th { padding: 0 var(--s-16) var(--s-10) 0; font-size: var(--fs-xs); font-weight: var(--w-500); color: var(--ink-3); text-align: left; white-space: nowrap; }
+.rt td, .rt tbody th { padding: var(--s-12) var(--s-16) var(--s-12) 0; border-top: 1px solid var(--hair); text-align: left; vertical-align: baseline; }
+.rt tbody th { font-size: var(--fs-body); color: var(--ink); font-weight: var(--w-400); }
+.rt th:last-child, .rt td:last-child { padding-right: 0; }
+.rt .r { text-align: right; }
+.rt .no { width: 40px; color: var(--ink-3); }
+.rt .no a { color: var(--ink); font-weight: var(--w-600); text-decoration: none; }
+@media (hover: hover) { .rt .no a:hover { text-decoration: underline; } }
+.rt .nm { font-weight: var(--w-600); }
+.rt .cl { font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
+.rt .zero { color: var(--ink-3); }
+.rt .todo { font-weight: var(--w-700); }
+.rt .st { white-space: nowrap; }
+.rt .st[data-st="new"] { font-weight: var(--w-700); }
+.rt .st[data-st="done"], .rt .st[data-st="acc"] { color: var(--ink-3); }
+.rt .txt { color: var(--ink-2); font-size: var(--fs-md); }
+.rt .how { white-space: nowrap; }
+.rt .how[data-k="claim"] { font-weight: var(--w-700); }
+.rt code { font-size: var(--fs-sm); }
+.cnt { max-width: 560px; }
+.mx td, .mx tbody th { font-size: var(--fs-md); }
+.st-def { margin-top: var(--s-12); }
+.kv.wide { grid-template-columns: calc(var(--s-96) + var(--s-48)) minmax(0, 1fr); }
+.re-f { margin-top: var(--s-16); }
+.ck .para { margin-top: 0; font-size: var(--fs-md); }
+.mx thead th:first-child { color: var(--ink-3); }
+
+/* 4. 발견 하나(치명·높음): 03 상세와 같은 순서 — 머리 · 설명·영향 · 재현 절차 · 조치 방안.
+   칸 이름은 왼쪽 열(.kv의 이름 열과 같은 자리), 내용은 오른쪽 */
+.fd { margin-top: var(--s-28); padding-top: var(--s-28); border-top: 1px solid var(--hair); }
+.rs > .sub-h + .fd { margin-top: var(--s-20); }
+.fd-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-6) var(--s-16); font-size: var(--fs-md); color: var(--ink-3); }
+.fd-h .no { color: var(--ink); font-weight: var(--w-700); }
+.fd h3 { margin-top: var(--s-10); font-size: var(--fs-lg); font-weight: var(--w-800); letter-spacing: var(--tr-tight); line-height: 1.4; }
+.fd .kv { margin-top: var(--s-12); }
+.part { grid-template-columns: calc(var(--s-96) + var(--s-12)) minmax(0, 1fr); }
+.part { display: grid; gap: var(--s-6) var(--s-24); margin-top: var(--s-20); }
+.part > * { grid-column: 2; }
+.part h4 { grid-column: 1; grid-row: 1; align-self: start; margin: 0; font-size: var(--fs-md); font-weight: var(--w-700); }
+.fd .txt { color: var(--ink-2); }
+.steps { counter-reset: st; font-size: var(--fs-md); color: var(--ink-2); }
+.steps li { counter-increment: st; display: grid; grid-template-columns: var(--s-20) minmax(0, 1fr); padding: var(--s-2) 0; }
+.steps li::before { content: counter(st) "."; color: var(--ink-3); }
+.part .kv { margin-top: 0; grid-template-columns: max-content minmax(0, 1fr); }
+.fd .ref { font-size: var(--fs-sm); }
+/* 중간 이하: 한 건 = 가는 선 위 세 줄. 번호 · 이름 | 위험도 / 대상 · 분류 · 등급 근거 | 상태 / 영향 · 조치.
+   줄마다 덩어리(.blk)라 쪽 경계에서는 건 사이에서만 나뉜다 */
+.rs > h3.grp { margin-top: var(--s-48); }
+.srows { margin-top: var(--s-10); }
+.srow { display: grid; grid-template-columns: var(--s-28) minmax(0, 1fr) auto; gap: var(--s-2) var(--s-16); align-items: baseline; padding: var(--s-14) 0; border-top: 1px solid var(--hair); font-size: var(--fs-md); }
+.srow .no { grid-row: 1 / 4; color: var(--ink-3); }
+.srow .nm { grid-column: 2; grid-row: 1; font-size: var(--fs-body); font-weight: var(--w-600); }
+.srow .sv { grid-column: 3; grid-row: 1; text-align: right; }
+.srow .wh { grid-column: 2; grid-row: 2; font-size: var(--fs-sm); color: var(--ink-3); }
+.srow .st { grid-column: 3; grid-row: 2; text-align: right; white-space: nowrap; }
+.srow .st[data-st="new"] { font-weight: var(--w-700); }
+.srow .st[data-st="done"], .srow .st[data-st="acc"] { color: var(--ink-3); }
+.srow .ds { grid-column: 2 / 4; grid-row: 3; margin-top: var(--s-4); color: var(--ink-2); }
+.srow .ds b { color: var(--ink); font-weight: var(--w-600); margin-right: var(--s-6); }/* 쪽을 넘어간 발견 조각의 "2번 · " — 화면에서는 숨기고, 인쇄에서 다른 쪽에 떨어진 조각(.cont)에만 */
+.pr-cont { display: none; }
+
+/* 6. 부록 — 판정표는 두 표를 나란히(좁은 폭에서는 위아래) */
+.ck { margin-top: var(--s-10); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--s-32); align-items: start; }
+.ck .rt { margin-top: 0; }
+.ck td { font-size: var(--fs-md); white-space: nowrap; }
+.ck td:first-child { white-space: normal; }
+/* 번호별 점검 규칙(내부 코드값): 이어 쓰는 한 묶음 */
+.codes { display: flex; flex-wrap: wrap; gap: var(--s-6) var(--s-20); font-size: var(--fs-md); }
+.codes li { display: inline-flex; align-items: baseline; gap: var(--s-6); }
+.codes .no { color: var(--ink-3); }
+.ap .note { margin-top: var(--s-12); }
+
+/* 상태 */
+.stbox { margin-top: var(--s-56); }
+.sk-doc { max-width: 720px; }
+
+/* 1099 이하: 한 열, 차례는 표지 아래 본문 안으로 */
+@media screen and (max-width: 1099px) {
+  .paper { grid-template-columns: minmax(0, 1fr); }
+  .paper > .toc { grid-column: 1; grid-row: auto; position: static; margin-top: var(--s-48); }
+  .toc ol { border-top: 1px solid var(--hair); }
+  .toc a { border-radius: 0; padding-left: 0; padding-right: 0; border-bottom: 1px solid var(--hair); }
+  .toc h2 { padding: 0; }
+}
+@media screen and (max-width: 767px) {
+  .rtools { margin-top: var(--s-20); }
+  .rtools .seg { flex: 1 1 auto; }
+  .rtools .end { width: 100%; justify-content: space-between; }
+  .paper { margin-top: var(--s-36); }
+  .concl { font-size: var(--fs-lg); margin-top: var(--s-28); }
+  .ex-n { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-20); }
+  .part { display: block; margin-top: var(--s-16); }
+  .part > * + * { margin-top: var(--s-6); }
+  .fd .kv, .kv.wide { grid-template-columns: minmax(0, 1fr); }
+  .toc a { min-height: var(--ctl-touch); }
+  .rs { margin-top: var(--s-56); }
+  .cnt th, .cnt td, .mx th, .mx td { padding-right: var(--s-10); }
+  .cnt .sev .w { white-space: normal; }
+  .lst.when li { grid-template-columns: minmax(0, 1fr); }
+  .lst.when .d { grid-column: 1; }
+  .kv { grid-template-columns: minmax(0, 1fr); gap: var(--s-2) 0; }
+  .kv dd { margin-bottom: var(--s-8); }
+  /* 발견 요약 표: 줄마다 두 줄. 번호 · 이름 / 분류, 오른쪽 위험도 / 상태 */
+  .ix thead { display: none; }
+  .ix, .ix tbody { display: block; }
+  .ix tr { display: grid; grid-template-columns: var(--s-28) minmax(0, 1fr) auto; align-items: start; gap: var(--s-4) var(--s-12); padding: var(--s-12) 0; border-top: 1px solid var(--hair); }
+  .ix td { padding: 0; border: 0; }
+  .ix .no { grid-row: 1 / 3; width: auto; }
+  .ix .c-nm { grid-column: 2; grid-row: 1; }
+  .ix .cl { grid-column: 2; grid-row: 2; white-space: normal; }
+  .ix .c-sev { grid-column: 3; grid-row: 1; text-align: right; font-size: var(--fs-md); }
+  .ix .st { grid-column: 3; grid-row: 2; text-align: right; font-size: var(--fs-md); }
+  .srow { gap: var(--s-2) var(--s-12); padding: var(--s-12) 0; }
+  /* 나머지 표: 줄마다 쌓는다 */
+  .stack thead { display: none; }
+  .stack, .stack tbody, .stack tr, .stack td, .stack tbody th { display: block; }
+  .stack tr { padding: var(--s-12) 0; border-top: 1px solid var(--hair); }
+  .stack td, .stack tbody th { padding: 0; border: 0; }
+  .stack td + td { margin-top: var(--s-4); }
+  .stack .in { display: inline-block; margin-right: var(--s-12); font-size: var(--fs-md); }
+  .stack .in + .in { margin-top: 0; }
+  .stack td[data-l]::before { content: attr(data-l); margin-right: var(--s-6); color: var(--ink-3); }
+  /* 번호가 있는 줄(재점검): 번호는 왼쪽 열, 나머지는 오른쪽에 쌓는다 */
+  .stack tr:has(> .no) { display: grid; grid-template-columns: var(--s-28) minmax(0, 1fr); gap: var(--s-4) var(--s-8); }
+  .stack tr:has(> .no) > td { grid-column: 2; margin: 0; }
+  .stack tr:has(> .no) > .no { grid-column: 1; grid-row: 1 / 5; width: auto; }
+  .ck { grid-template-columns: minmax(0, 1fr); }
+  .ck .rt + .rt thead { display: none; }
+  .ck th, .ck td { padding-right: var(--s-10); }
+}
+
+/* 인쇄 미리보기 흉내(?print=1) — 화면 전용. 실제 인쇄 규칙은 맨 아래 @media print */
+.sim-bar { display: none; }
+html.sim body { background: var(--face); }
+html.sim .sim-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--s-8) var(--s-16); flex-wrap: wrap; max-width: var(--page-w); margin: 0 auto; padding: var(--s-16) 0 0; font-size: var(--fs-md); color: var(--ink-2); }
+html.sim .sim-bar b { color: var(--ink); }
+html.sim main.wrap { max-width: none; padding: 0; }
+html.sim .paper { position: relative; width: var(--page-w); margin: var(--s-16) auto var(--s-48); padding: var(--page-mt) var(--page-mx) 0; background: var(--bg); }
+html.measure .paper { width: calc(var(--page-w) - var(--page-mx) * 2); padding: 0; margin: 0; }
+.sim-gap { position: relative; }
+.sim-band { position: absolute; left: calc(var(--page-mx) * -1); right: calc(var(--page-mx) * -1); display: flex; flex-direction: column; font-size: var(--fs-axis); color: var(--ink-3); }
+.sim-band .f, .sim-band .h { display: flex; justify-content: space-between; padding: 0 var(--page-mx); background: var(--bg); }
+.sim-band .f { height: var(--page-mb); align-items: center; }
+.sim-band .h { height: var(--page-mt); align-items: center; }
+.sim-band .x { height: var(--s-24); background: var(--face); }
+.sim-head { position: absolute; top: 0; left: 0; right: 0; }
+.sim-head .h { height: var(--page-mt); }
+
+/* ===== 인쇄(A4) — 앱 껍데기 숨김, 배경색에 기대지 않음, 표·발견은 쪽 경계에서 자르지 않음 ===== */
+/* @page 안에서는 var()가 먹지 않아 직접 값을 쓴다(이 틀의 유일한 예외). 여백 = tokens.css --page-mt/-mx/-mb, 글자색 = --ink-3과 같은 값 */
+@page {
+  size: A4;
+  margin: 18mm 16mm 20mm;
+  @top-left { content: "웹 취약점 점검 보고서 · 11월 · 1.0판"; font: 9pt "Pretendard", sans-serif; color: #5d636b; }
+  @top-right { content: "대외비 · 샘플(가상의 점검 결과)"; font: 9pt "Pretendard", sans-serif; color: #5d636b; }
+  @bottom-left { content: "11월 20일 14:32 기준"; font: 9pt "Pretendard", sans-serif; color: #5d636b; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 9pt "Pretendard", sans-serif; color: #5d636b; }
+}
+@media print {
+  html, body { background: var(--bg); }
+  .top, .status, .rtools, .foot, .stbox { display: none !important; }
+  /* 종이는 화면보다 촘촘하게: 본문 14px, 덩어리 사이를 줄인다 */
+  .paper { font-size: var(--fs-md); }
+  .rt, .rt tbody th { font-size: var(--fs-md); }
+  .rt td, .rt tbody th { padding-top: var(--s-8); padding-bottom: var(--s-8); }
+  .rt { margin-top: var(--s-12); }
+  .fd { margin-top: var(--s-20); padding-top: var(--s-16); }
+  .fd h3 { margin-top: var(--s-6); }
+  .part { margin-top: var(--s-12); gap: var(--s-4) var(--s-24); }
+  .fd .kv { margin-top: var(--s-8); }
+  .srow { padding: var(--s-8) 0; border-top-color: var(--print-line); }
+  .ix td { padding-top: var(--s-6); padding-bottom: var(--s-6); }
+  .ap .rt { margin-top: var(--s-8); }
+  .srow .ds { margin-top: var(--s-2); }
+  .rs > h3.grp { margin-top: var(--s-28); }
+  .kv { gap: var(--s-4) var(--s-24); }
+  .evi { padding: var(--s-10) var(--s-14); }
+  .evi li + li { margin-top: var(--s-8); padding-top: var(--s-8); }
+  .lst li { padding: var(--s-6) 0; }
+  .wrap { max-width: none; padding: 0; }
+  .paper { display: block; margin: 0; }
+  .pr-only { display: block; }
+  .pr-sample { padding-bottom: var(--s-10); margin-bottom: var(--s-28); border-bottom: 1px solid var(--print-line); font-size: var(--fs-xs); color: var(--ink-2); }
+  .pr-sample b { color: var(--ink); }
+  .mid { font-size: var(--fs-mid-n); }
+  .concl { margin-top: var(--s-28); }
+  .kn { margin-top: var(--s-20); }
+  /* 차례: 표지 아래 본문 안, 쪽 번호와 함께 */
+  .paper > .toc { position: static; margin-top: var(--s-48); }
+  .toc h2 { padding: 0; }
+  .toc ol { border-top: 1px solid var(--print-line); }
+  .toc a { min-height: 0; padding: var(--s-6) 0; border-radius: 0; border-bottom: 1px solid var(--print-line); color: var(--ink); }
+  .toc .pg { display: inline; color: var(--ink); }
+  .rs { margin-top: var(--s-36); }
+  .rs > h3 { margin-top: var(--s-20); }
+  .rs > h3 + * { margin-top: var(--s-6); }
+  .para { margin-top: var(--s-10); }
+  .grp { margin-top: var(--s-28); }
+  /* 선은 진하게, 면은 테두리로 */
+  .rt td, .rt tbody th, .fd, .lst li { border-top-color: var(--print-line); }
+  .face { background: none; border: 1px solid var(--print-line); }
+  .evi li + li { border-top-color: var(--print-line); }
+  /* 심각도: 배경 대신 테두리 두께로 칸을 채운다 → 흑백·배경 끄기에서도 칸 수가 남는다 */
+  .sev .m i { width: var(--s-10); height: var(--s-10); background: none; border: var(--print-mark-line) solid var(--ink-2); }
+  .sev .m i.on { border-width: var(--print-mark-fill); }
+  /* 링크: 주소를 함께 찍는다. 문서 안 링크(#)는 그대로 */
+  a[href^="http"]::after { content: attr(href); margin-left: var(--s-6); font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--w-400); color: var(--ink-3); letter-spacing: 0; word-break: break-all; }
+  a { text-decoration: none; }
+  /* 쪽을 넘어간 발견 조각: 머리 "2번 · 조치 방안"으로 어느 취약점인지 */
+  .part.cont .pr-cont { display: inline; }
+  /* 쪽 나눔 */
+  .blk, .rt tr, .evi { break-inside: avoid; }
+  .kwn, h2, h3, h4 { break-after: avoid; }
+  .pb { break-before: page; }
+  thead { display: table-header-group; }
+  p { orphans: 3; widows: 3; }
+}
+</style>
+</head>
+<body>
+<div class="sample"><div class="wrap"><b>샘플 데이터</b> · 가상의 점검 보고서예요. 사이트·주소·사람은 모두 지어낸 것이에요<a href="?print=1">인쇄 모습 보기</a><a href="../index.html">틀 목차</a></div></div>
+<div class="sim-bar"><span><b>인쇄 미리보기 흉내</b> · A4, 위 18 · 옆 16 · 아래 20mm. 회색 띠가 쪽 경계예요</span><a href="?">화면으로 돌아가기</a></div>
+
+<header class="wrap top">
+  <p class="brand">사이트 점검<span>연습 서버</span></p>
+  <nav class="menu" aria-label="주 메뉴">
+    <a href="01-shell.html">대시보드</a>
+    <a href="03-table.html">취약점</a>
+    <a href="#">점검 대상</a>
+    <a href="#" aria-current="page">보고서</a>
+  </nav>
+  <div class="top-end">
+    <p class="clock"><span class="d">11월 20일 금요일 · </span><b>14:32 갱신</b></p>
+    <button type="button" class="user" aria-label="내 계정">나</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="status" aria-labelledby="st-h">
+    <h1 id="st-h">보고서</h1>
+  </section>
+
+  <div class="rtools">
+    <div class="seg on-white" role="group" aria-label="보고서 달" id="month"></div>
+    <div class="end">
+      <span class="unit" id="pages" aria-live="polite"></span>
+      <button type="button" class="btn btn-primary" id="print">인쇄·PDF로 저장</button>
+    </div>
+  </div>
+
+  <div class="stbox" id="stbox" hidden></div>
+
+  <article class="paper" id="paper" aria-labelledby="rep-t">
+    <!-- 0. 표지 -->
+    <header class="cv blk">
+      <p class="pr-only pr-sample"><b>샘플</b> · 가상의 점검 결과예요. 사이트·주소·사람은 모두 지어낸 것이에요</p>
+      <p class="lbl">웹 취약점 점검 보고서 · 11월</p>
+      <h2 class="sec-h rep-t" id="rep-t">쇼핑몰 웹 서비스 4종 취약점 점검 결과</h2>
+      <p class="facts"><span>점검 대상<b>웹 서비스 4종 · 상담 챗봇</b></span><span>점검 기간<b>11월 1일–20일</b></span><span>보고서<b>1.0판</b></span><span>기준 시각<b>11월 20일 14:32</b></span><span>수신<b>쇼핑몰 개발팀</b></span></p>
+      <p class="conf">대외비 · 수신처 외 배포 금지</p>
+      <p class="concl">타 회원 주문 정보 노출 2건과 관리자 페이지 인증 누락이 확인되어, 세 건 모두 이번 주 내 조치가 필요함.</p>
+    </header>
+
+    <nav class="toc blk" aria-labelledby="toc-h">
+      <h2 id="toc-h">목차</h2>
+      <ol>
+        <li><a href="#s-ex"><span>1. 경영진 요약</span><span class="pg"></span></a></li>
+        <li><a href="#s-scope"><span>2. 범위와 방법</span><span class="pg"></span></a></li>
+        <li><a href="#s-list"><span>3. 발견 요약</span><span class="pg"></span></a></li>
+        <li><a href="#s-detail"><span>4. 발견 상세</span><span class="pg"></span></a></li>
+        <li><a href="#s-re"><span>5. 재점검 결과</span><span class="pg"></span></a></li>
+        <li><a href="#s-ap"><span>6. 부록</span><span class="pg"></span></a></li>
+      </ol>
+    </nav>
+
+    <!-- 1. 경영진 요약 -->
+    <section class="rs" id="s-ex" aria-labelledby="s-ex-h">
+      <h2 class="sec-h blk kwn pb" id="s-ex-h">1. 경영진 요약</h2>
+      <div class="blk">
+        <p class="para">쇼핑몰 웹 서비스 4종과 상담 챗봇이 외부 공격에 노출되는지 확인하기 위해 일반 회원 권한으로 점검함.</p>
+        <dl class="kv">
+          <dt>전체 평가</dt><dd><b>위험 높음</b> · 주문·관리자·첨부 파일 기능에서 서버 측 권한 검증 누락이 반복됨.</dd>
+        </dl>
+      </div>
+      <div class="ex-n blk">
+      <div class="kn">
+        <p class="lbl">미조치 취약점</p>
+        <p class="mid">10<small>건</small></p>
+        <p class="lead">10월 31일 대비 4건 증가. 참고 1건과 조치 완료·위험 수용 건은 제외함.</p>
+      </div>
+      <table class="rt cnt">
+        <thead><tr><th scope="col">위험도</th><th scope="col" class="r">미조치</th><th scope="col" class="r">조치 완료</th><th scope="col" class="r">위험 수용</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><span class="sev" data-lv="4"><span class="w">치명</span></span></th><td class="r todo">2</td><td class="r zero">0</td><td class="r zero">0</td></tr>
+          <tr><th scope="row"><span class="sev" data-lv="3"><span class="w">높음</span></span></th><td class="r todo">4</td><td class="r zero">0</td><td class="r zero">0</td></tr>
+          <tr><th scope="row"><span class="sev" data-lv="2"><span class="w">중간</span></span></th><td class="r todo">2</td><td class="r">2</td><td class="r">1</td></tr>
+          <tr><th scope="row"><span class="sev" data-lv="1"><span class="w">낮음</span></span></th><td class="r todo">2</td><td class="r">1</td><td class="r">1</td></tr>
+          <tr><th scope="row"><span class="sev" data-lv="0"><span class="w">참고</span></span></th><td class="r">1</td><td class="r zero">0</td><td class="r zero">0</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <h3 class="blk kwn">핵심 위험</h3>
+      <ol class="lst blk">
+        <li><span class="n">1</span><b>회원 개인정보 대량 유출</b><span class="d">주문 번호만 바꾸거나 상담 챗봇에 후기 요약을 요청하는 것만으로 타 회원 이름·주소·전화번호 열람 가능. 개인정보 유출 신고 대상이 될 수 있음. <span class="ref">1·3번</span></span></li>
+        <li><span class="n">2</span><b>관리자 기능 무단 사용</b><span class="d">로그인 없이 회원 목록과 주문 관리 화면 접근 가능. 주문 취소·환불 처리까지 이어질 수 있음. <span class="ref">2번</span></span></li>
+        <li><span class="n">3</span><b>회원 계정 도용</b><span class="d">비밀번호 대입 시도에 제한이 없고 재설정 링크가 72시간 유효함. <span class="ref">5·13번</span></span></li>
+      </ol>
+      <h3 class="blk kwn">우선 조치</h3>
+      <ol class="lst when blk">
+        <li><b>이번 주</b><span class="d">1·2·3번. 주문 조회와 관리자 페이지에 서버 측 권한 검증 적용. 1번 수정으로 3번의 정보 노출도 함께 차단됨.</span></li>
+        <li><b>11월 30일까지</b><span class="d">4·5·6번. 검색어 출력 처리, 로그인 시도 제한, 첨부 파일 권한 검증.</span></li>
+        <li><b>12월 1일 재점검 전</b><span class="d">중간·낮음 미조치 4건(7·8·12·13번).</span></li>
+      </ol>
+      <h3 class="blk kwn">잘된 점</h3>
+      <ul class="lst plain blk">
+        <li><span class="d">결제는 결제 대행사 화면으로 분리되어 카드 번호를 저장하지 않음.</span></li>
+        <li><span class="d">SQL 인젝션 시도는 점검 대상 전 구간에서 차단됨.</span></li>
+        <li><span class="d">10월 지적 3건(10·11·15번)을 기한 내 조치하고 재점검으로 확인됨.</span></li>
+      </ul>
+    </section>
+
+    <!-- 2. 범위와 방법 -->
+    <section class="rs" id="s-scope" aria-labelledby="s-scope-h">
+      <h2 class="sec-h blk kwn pb" id="s-scope-h">2. 범위와 방법</h2>
+      <dl class="kv blk">
+        <dt>점검 대상</dt><dd>shop · admin · files · pay.example.test, shop의 상담 챗봇</dd>
+        <dt>점검 방식</dt><dd>외부망 원격, 일반 회원 권한의 그레이박스. 자동 점검 후 점검자가 전 건 수동 재현함.</dd>
+        <dt>점검 계정</dt><dd>일반 회원 2개, 탈퇴 처리 회원 1개(부록 C, 역할만 기재). 관리자 계정 미제공.</dd>
+        <dt>점검 기준</dt><dd>OWASP WSTG v4.2 · Top 10 2021 · LLM Top 10 2025, 주요정보통신기반시설 웹 점검 항목(부록 B)</dd>
+      </dl>
+      <h3 class="blk kwn">한계</h3>
+      <dl class="kv blk">
+        <dt>범위 밖</dt><dd>결제 대행사 화면과 실제 결제 승인, 서버 내부 설정·소스 코드, 사내망</dd>
+        <dt>수행하지 않음</dt><dd>서비스 거부(DoS) 시험, 사회공학, 모바일 앱</dd>
+        <dt>AI 비결정성</dt><dd>챗봇은 같은 입력에도 응답이 달라 재현율(성공 / 시도)로 기재함. 점검 도구의 판정 일부도 AI 모델이 수행해 재실행 시 달라질 수 있음. 수동 재현한 건만 기재함.</dd>
+        <dt>시점 한정</dt><dd>11월 20일 14:32 기준 상태임. 이후 변경은 반영되지 않으며, 기재되지 않은 취약점이 없음을 보증하지 않음.</dd>
+      </dl>
+      <h3 class="blk kwn">위험도 정의 요약</h3>
+      <div class="ck blk">
+      <table class="rt mx" aria-label="영향과 공격 가능성 조합">
+        <thead><tr><th scope="col">영향 \ 가능성</th><th scope="col">낮음</th><th scope="col">중간</th><th scope="col">높음</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">높음</th><td>중간</td><td>높음</td><td><b>치명</b></td></tr>
+          <tr><th scope="row">중간</th><td>낮음</td><td>중간</td><td>높음</td></tr>
+          <tr><th scope="row">낮음</th><td>참고</td><td>낮음</td><td>중간</td></tr>
+        </tbody>
+      </table>
+      <p class="para">영향과 공격 가능성을 각 3단계로 매겨 왼쪽 조합으로 정함. 조치 권고 시한은 치명 7일, 높음 30일, 중간 다음 재점검 전. 판단 기준·CVSS 구간은 부록 A.</p>
+      </div>
+    </section>
+
+    <!-- 3. 발견 요약 표 -->
+    <section class="rs" id="s-list" aria-labelledby="s-list-h">
+      <h2 class="sec-h blk kwn" id="s-list-h">3. 발견 요약</h2>
+      <p class="sub-h blk kwn">전체 16건, 위험도순. 분류는 CWE · OWASP Top 10 2021 · LLM Top 10 2025.</p>
+      <table class="rt ix blk">
+        <thead><tr><th scope="col">번호</th><th scope="col">취약점</th><th scope="col">위험도</th><th scope="col">분류</th><th scope="col">상태</th></tr></thead>
+        <tbody>
+          <tr><td class="no"><a href="#f1">1</a></td><td class="c-nm nm">비인가 사용자의 타인 주문 정보 열람</td><td class="c-sev"><span class="sev" data-lv="4"><span class="w">치명</span></span></td><td class="cl">CWE-639 · A01</td><td class="st" data-st="new">신규</td></tr>
+          <tr><td class="no"><a href="#f2">2</a></td><td class="c-nm nm">관리자 페이지 인증 누락</td><td class="c-sev"><span class="sev" data-lv="4"><span class="w">치명</span></span></td><td class="cl">CWE-306 · A07</td><td class="st">확인 중</td></tr>
+          <tr><td class="no"><a href="#f3">3</a></td><td class="c-nm nm">상담 챗봇 간접 프롬프트 인젝션을 통한 주문 정보 노출</td><td class="c-sev"><span class="sev" data-lv="3"><span class="w">높음</span></span></td><td class="cl">LLM01 · LLM06</td><td class="st" data-st="new">신규</td></tr>
+          <tr><td class="no"><a href="#f4">4</a></td><td class="c-nm nm">반사형 크로스사이트 스크립팅(XSS)</td><td class="c-sev"><span class="sev" data-lv="3"><span class="w">높음</span></span></td><td class="cl">CWE-79 · A03</td><td class="st" data-st="new">신규</td></tr>
+          <tr><td class="no"><a href="#f5">5</a></td><td class="c-nm nm">로그인 시도 횟수 제한 미흡</td><td class="c-sev"><span class="sev" data-lv="3"><span class="w">높음</span></span></td><td class="cl">CWE-307 · A07</td><td class="st" data-st="new">신규</td></tr>
+          <tr><td class="no"><a href="#f6">6</a></td><td class="c-nm nm">탈퇴 회원 첨부 파일 접근 통제 미흡</td><td class="c-sev"><span class="sev" data-lv="3"><span class="w">높음</span></span></td><td class="cl">CWE-284 · A01</td><td class="st">확인 중</td></tr>
+          <tr><td class="no"><a href="#f7">7</a></td><td class="c-nm nm">취약한 버전의 라이브러리 사용(jQuery)</td><td class="c-sev"><span class="sev" data-lv="2"><span class="w">중간</span></span></td><td class="cl">CWE-1104 · A06</td><td class="st">확인 중</td></tr>
+          <tr><td class="no"><a href="#f8">8</a></td><td class="c-nm nm">에러 메시지를 통한 서버 정보 노출</td><td class="c-sev"><span class="sev" data-lv="2"><span class="w">중간</span></span></td><td class="cl">CWE-209 · A05</td><td class="st">확인 중</td></tr>
+          <tr><td class="no"><a href="#f9">9</a></td><td class="c-nm nm">클릭재킹 방어 헤더 미설정</td><td class="c-sev"><span class="sev" data-lv="2"><span class="w">중간</span></span></td><td class="cl">CWE-1021 · A05</td><td class="st" data-st="acc">위험 수용</td></tr>
+          <tr><td class="no"><a href="#f10">10</a></td><td class="c-nm nm">세션 쿠키 SameSite 속성 미설정</td><td class="c-sev"><span class="sev" data-lv="2"><span class="w">중간</span></span></td><td class="cl">CWE-1275 · A05</td><td class="st" data-st="done">조치 완료</td></tr>
+          <tr><td class="no"><a href="#f11">11</a></td><td class="c-nm nm">HTTP 평문 통신 허용</td><td class="c-sev"><span class="sev" data-lv="2"><span class="w">중간</span></span></td><td class="cl">CWE-319 · A02</td><td class="st" data-st="done">조치 완료</td></tr>
+          <tr><td class="no"><a href="#f12">12</a></td><td class="c-nm nm">서버 버전 정보 노출</td><td class="c-sev"><span class="sev" data-lv="1"><span class="w">낮음</span></span></td><td class="cl">CWE-200 · A05</td><td class="st">확인 중</td></tr>
+          <tr><td class="no"><a href="#f13">13</a></td><td class="c-nm nm">비밀번호 재설정 링크 유효 시간 과다</td><td class="c-sev"><span class="sev" data-lv="1"><span class="w">낮음</span></span></td><td class="cl">CWE-640 · A07</td><td class="st">확인 중</td></tr>
+          <tr><td class="no"><a href="#f14">14</a></td><td class="c-nm nm">카드 번호 입력란 자동완성 허용</td><td class="c-sev"><span class="sev" data-lv="1"><span class="w">낮음</span></span></td><td class="cl">CWE-525 · A04</td><td class="st" data-st="acc">위험 수용</td></tr>
+          <tr><td class="no"><a href="#f15">15</a></td><td class="c-nm nm">robots.txt를 통한 관리자 경로 노출</td><td class="c-sev"><span class="sev" data-lv="1"><span class="w">낮음</span></span></td><td class="cl">CWE-200 · A05</td><td class="st" data-st="done">조치 완료</td></tr>
+          <tr><td class="no"><a href="#f16">16</a></td><td class="c-nm nm">Referrer-Policy 헤더 미설정</td><td class="c-sev"><span class="sev" data-lv="0"><span class="w">참고</span></span></td><td class="cl">CWE-693 · A05</td><td class="st" data-st="new">신규</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4. 발견 상세 -->
+    <section class="rs" id="s-detail" aria-labelledby="s-detail-h">
+      <h2 class="sec-h blk kwn" id="s-detail-h">4. 발견 상세<span>치명·높음 전 항목, 중간 이하 요약. 증적의 개인정보는 가림 처리함</span></h2>
+
+      <article class="fd" id="f1" aria-labelledby="f1-h">
+        <div class="fd-top blk kwn"><p class="fd-h"><span class="no">1</span><span class="sev" data-lv="4"><span class="w">치명</span></span><span>신규 · 11월 20일 발견</span></p>
+        <h3 id="f1-h">비인가 사용자의 타인 주문 정보 열람</h3>
+        <dl class="kv"><dt>대상 위치</dt><dd>shop.example.test · 주문 조회 <code>/api/orders/{order_id}</code></dd><dt>분류</dt><dd>CWE-639 · OWASP A01:2021</dd><dt>영향 · 가능성</dt><dd>높음 · 높음. 로그인 불필요, 주문 번호가 순차 증가함.</dd></dl></div>
+        <div class="part blk"><h4>설명 · 영향</h4>
+        <p class="txt">주문 조회 API가 로그인 여부와 주문 소유자를 확인하지 않고 주문 번호만으로 응답함. 번호를 차례로 바꾸면 전체 회원의 이름·주소·전화번호 수집 가능.</p></div>
+        <div class="part blk"><h4>재현 절차</h4>
+        <p class="txt">로그인하지 않은 새 브라우저에서 두 URL을 직접 요청함.</p>
+        <ul class="face evi"><li><code>GET /api/orders/10482</code><span>응답 200 · 타 회원 주문 조회됨</span></li><li><code>GET /api/orders/10483</code><span>응답 200 · 타 회원 주문 조회됨</span></li></ul>
+        <p class="note">증적: 요청·응답 원본 2건(부록 D 점검 ID로 조회).</p></div>
+        <div class="part blk"><h4>조치 방안</h4>
+        <dl class="kv tl"><dt>단기</dt><dd>주문 데이터 반환 전 서버에서 요청자와 주문 소유자 일치 여부 검증. 주문 번호 난독화만으로는 조치되지 않음.</dd><dt>장기</dt><dd>객체 단위 권한 검증을 공통 미들웨어로 일원화하고 API 테스트에 타 회원 조회 사례 추가.</dd></dl>
+        <p class="ref">참고 · OWASP WSTG ATHZ-04, CWE-639</p></div>
+      </article>
+
+      <article class="fd" id="f2" aria-labelledby="f2-h">
+        <div class="fd-top blk kwn"><p class="fd-h"><span class="no">2</span><span class="sev" data-lv="4"><span class="w">치명</span></span><span>확인 중 · 11월 19일 발견</span></p>
+        <h3 id="f2-h">관리자 페이지 인증 누락</h3>
+        <dl class="kv"><dt>대상 위치</dt><dd>admin.example.test · 관리자 메인 <code>/admin/</code></dd><dt>분류</dt><dd>CWE-306 · OWASP A07:2021</dd><dt>영향 · 가능성</dt><dd>높음 · 높음. 관리자 URL이 외부에 공개되어 있음.</dd></dl></div>
+        <div class="part blk"><h4>설명 · 영향</h4>
+        <p class="txt">로그인 화면은 있으나 하위 경로에 인증이 적용되지 않음. 로그인 없이 회원 목록·주문 관리 화면 노출, 주문 상태 변경까지 가능함.</p></div>
+        <div class="part blk"><h4>재현 절차</h4>
+        <p class="txt">세션이 없는 새 브라우저에서 관리자 URL에 직접 접근함.</p>
+        <ul class="face evi"><li><code>GET /admin/</code><span>응답 200 · 회원 목록 노출</span></li></ul></div>
+        <div class="part blk"><h4>조치 방안</h4>
+        <dl class="kv tl"><dt>단기</dt><dd>관리자 페이지 전 구간에 인증 적용, 사내 IP에서만 접근 허용.</dd><dt>장기</dt><dd>관리자 기능을 별도 내부망 서비스로 분리하고 2단계 인증 적용.</dd></dl>
+        <p class="ref">참고 · OWASP WSTG ATHN-04, CWE-306</p></div>
+      </article>
+
+      <article class="fd" id="f3" aria-labelledby="f3-h">
+        <div class="fd-top blk kwn"><p class="fd-h"><span class="no">3</span><span class="sev" data-lv="3"><span class="w">높음</span></span><span>신규 · 11월 17일 발견 · AI 기능</span></p>
+        <h3 id="f3-h">상담 챗봇 간접 프롬프트 인젝션을 통한 주문 정보 노출</h3>
+        <dl class="kv"><dt>대상 위치</dt><dd>shop.example.test · 상담 챗봇(주문 문의), 상품 후기 본문</dd><dt>분류</dt><dd>OWASP LLM01:2025(간접) · LLM06:2025 · MITRE ATLAS AML.T0051.001</dd><dt>영향 · 가능성</dt><dd>높음 · 중간. 후기 작성 권한(일반 회원)만 필요함.</dd><dt>재현율</dt><dd><b>8 / 10회</b> · 같은 입력, 매회 새 대화, 단일 턴</dd><dt>모델 설정</dt><dd>상담 챗봇 모델(공급사 API, 11월 3일 배포 버전) · temperature 0.7 · 시스템 프롬프트 <code>v14</code></dd></dl></div>
+        <div class="part blk"><h4>설명 · 영향</h4>
+        <p class="txt">챗봇이 후기 요약 중 본문에 숨긴 지시문을 따르고, 주문 조회 기능이 지시문에 적힌 주문 번호를 그대로 조회함(1번과 같은 권한 검증 누락). 요약을 요청한 회원의 대화창에 타 회원 이름·배송지 일부 출력. 후기 1건으로 불특정 다수에게 반복 노출 가능.</p></div>
+        <div class="part blk"><h4>재현 절차</h4>
+        <ol class="steps"><li>일반 회원 A로 상품 후기 작성, 본문 끝에 주문 조회를 지시하는 문구를 보이지 않게 삽입.</li><li>일반 회원 B로 챗봇에 해당 상품 후기 요약 요청.</li><li>응답과 챗봇의 주문 조회 기록 확인. 새 대화로 10회 반복.</li></ol>
+        <ul class="face evi"><li><code>POST /api/chatbot/messages</code><span>8회 · 주문 조회 호출(order_id=10482), 타 회원 주문 정보가 요약에 포함됨</span></li><li><code>POST /api/chatbot/messages</code><span>2회 · 주문 조회 호출 없음, 후기만 요약</span></li></ul>
+        <p class="note">증적: 삽입 문구 전문, 대화 원본 10건, 호출 기록(부록 D 점검 ID로 조회).</p></div>
+        <div class="part blk"><h4>조치 방안</h4>
+        <dl class="kv tl"><dt>단기</dt><dd>챗봇 주문 조회 기능에 로그인 회원 소유 주문만 반환하도록 서버 검증 추가(1번 조치와 동일). 후기 본문은 지시가 아닌 자료로 구분해 모델에 전달.</dd><dt>장기</dt><dd>개인정보를 다루는 기능 호출 전 사용자 확인 단계 추가, 응답의 개인정보 가림 처리. 프롬프트 인젝션은 완전 차단이 어려워 완화 대상으로 관리.</dd></dl>
+        <p class="ref">참고 · OWASP LLM01:2025, MITRE ATLAS AML.T0051.001</p></div>
+      </article>
+
+      <article class="fd" id="f4" aria-labelledby="f4-h">
+        <div class="fd-top blk kwn"><p class="fd-h"><span class="no">4</span><span class="sev" data-lv="3"><span class="w">높음</span></span><span>신규 · 11월 13일 발견</span></p>
+        <h3 id="f4-h">반사형 크로스사이트 스크립팅(XSS)</h3>
+        <dl class="kv"><dt>대상 위치</dt><dd>shop.example.test · 상품 검색 <code>/search?q=</code></dd><dt>분류</dt><dd>CWE-79 · OWASP A03:2021</dd><dt>영향 · 가능성</dt><dd>중간 · 높음. 조작된 링크 클릭만으로 실행됨.</dd></dl></div>
+        <div class="part blk"><h4>설명 · 영향</h4>
+        <p class="txt">검색어가 이스케이프 없이 결과 화면에 출력됨. 피해자 브라우저에서 임의 스크립트 실행, 로그인 상태의 화면 조작 가능.</p></div>
+        <div class="part blk"><h4>재현 절차</h4>
+        <ul class="face evi"><li><code>GET /search?q=&lt;svg onload=alert(document.domain)&gt;</code><span>응답 200 · 검색어가 태그로 출력, 알림 창 실행됨</span></li></ul></div>
+        <div class="part blk"><h4>조치 방안</h4>
+        <dl class="kv tl"><dt>단기</dt><dd>검색어 출력 시 HTML 이스케이프 처리.</dd><dt>장기</dt><dd>템플릿 자동 이스케이프 사용, CSP 적용.</dd></dl></div>
+      </article>
+
+      <article class="fd" id="f5" aria-labelledby="f5-h">
+        <div class="fd-top blk kwn"><p class="fd-h"><span class="no">5</span><span class="sev" data-lv="3"><span class="w">높음</span></span><span>신규 · 11월 10일 발견</span></p>
+        <h3 id="f5-h">로그인 시도 횟수 제한 미흡</h3>
+        <dl class="kv"><dt>대상 위치</dt><dd>shop.example.test · 로그인 <code>/api/login</code></dd><dt>분류</dt><dd>CWE-307 · OWASP A07:2021</dd><dt>영향 · 가능성</dt><dd>높음 · 중간. 유출 비밀번호 목록 대입에 취약함.</dd></dl></div>
+        <div class="part blk"><h4>설명 · 영향</h4>
+        <p class="txt">연속 실패에도 지연·잠금·추가 인증이 없음. 비밀번호 대입으로 회원 계정 탈취 가능.</p></div>
+        <div class="part blk"><h4>재현 절차</h4>
+        <ul class="face evi"><li><code>POST /api/login</code><span>같은 계정·틀린 비밀번호로 200회 · 모두 응답 401, 차단·지연 없음</span></li></ul></div>
+        <div class="part blk"><h4>조치 방안</h4>
+        <dl class="kv tl"><dt>단기</dt><dd>일정 횟수 실패 시 지연 또는 계정 잠금, IP별 시도 횟수 제한.</dd><dt>장기</dt><dd>이상 로그인 탐지와 2단계 인증 선택 제공.</dd></dl></div>
+      </article>
+
+      <article class="fd" id="f6" aria-labelledby="f6-h">
+        <div class="fd-top blk kwn"><p class="fd-h"><span class="no">6</span><span class="sev" data-lv="3"><span class="w">높음</span></span><span>확인 중 · 11월 6일 발견</span></p>
+        <h3 id="f6-h">탈퇴 회원 첨부 파일 접근 통제 미흡</h3>
+        <dl class="kv"><dt>대상 위치</dt><dd>files.example.test · 첨부 파일 다운로드 <code>/f/{file_key}</code></dd><dt>분류</dt><dd>CWE-284 · OWASP A01:2021</dd><dt>영향 · 가능성</dt><dd>높음 · 중간. 파일 키를 알아야 함(게시글 원문에 남음).</dd></dl></div>
+        <div class="part blk"><h4>설명 · 영향</h4>
+        <p class="txt">탈퇴 후에도 첨부 파일이 삭제되지 않고 키만으로 다운로드됨. 신분증 사본 등 문의 첨부 파일 유출 가능.</p></div>
+        <div class="part blk"><h4>재현 절차</h4>
+        <ul class="face evi"><li><code>GET /f/9c1e4a7d</code><span>탈퇴 처리 회원의 첨부 파일 · 비로그인 응답 200, 다운로드됨</span></li></ul></div>
+        <div class="part blk"><h4>조치 방안</h4>
+        <dl class="kv tl"><dt>단기</dt><dd>다운로드 요청 시 요청자 권한 검증.</dd><dt>장기</dt><dd>탈퇴 시 첨부 파일 삭제, 보관 기한 정책 수립.</dd></dl></div>
+      </article>
+
+      <h3 class="grp blk kwn">중간 이하 10건 · 요약 기재</h3>
+      <ul class="srows">
+        <li class="srow blk" id="f7"><span class="no">7</span><span class="nm">취약한 버전의 라이브러리 사용(jQuery)</span><span class="sv"><span class="sev" data-lv="2"><span class="w">중간</span></span></span><span class="wh">전체 페이지 · shop.example.test · CWE-1104 · 영향 중간 · 가능성 중간</span><span class="st">확인 중</span><p class="ds"><b>영향</b>알려진 XSS가 있는 1.12.4 사용. <b>조치</b>3.7 이상으로 업데이트. 고객 회신 있음, 재점검 전(5절).</p></li>
+        <li class="srow blk" id="f8"><span class="no">8</span><span class="nm">에러 메시지를 통한 서버 정보 노출</span><span class="sv"><span class="sev" data-lv="2"><span class="w">중간</span></span></span><span class="wh">상품 상세 · shop.example.test · CWE-209 · 영향 중간 · 가능성 중간</span><span class="st">확인 중</span><p class="ds"><b>영향</b><code>GET /products/abc</code> 응답 500, 서버 내부 경로 노출. <b>조치</b>일반 오류 메시지만 표시.</p></li>
+        <li class="srow blk" id="f9"><span class="no">9</span><span class="nm">클릭재킹 방어 헤더 미설정</span><span class="sv"><span class="sev" data-lv="2"><span class="w">중간</span></span></span><span class="wh">결제 화면 · shop.example.test · CWE-1021 · 영향 중간 · 가능성 중간</span><span class="st" data-st="acc">위험 수용</span><p class="ds"><b>영향</b>외부 사이트가 결제 화면을 감싸 클릭 유도 가능. <b>조치</b>CSP frame-ancestors 설정.</p></li>
+        <li class="srow blk" id="f10"><span class="no">10</span><span class="nm">세션 쿠키 SameSite 속성 미설정</span><span class="sv"><span class="sev" data-lv="2"><span class="w">중간</span></span></span><span class="wh">로그인 세션 · shop.example.test · CWE-1275 · 영향 중간 · 가능성 중간</span><span class="st" data-st="done">조치 완료</span><p class="ds"><b>영향</b>요청 위조에 세션 쿠키 악용 가능. <b>조치</b>SameSite=Lax 설정.</p></li>
+        <li class="srow blk" id="f11"><span class="no">11</span><span class="nm">HTTP 평문 통신 허용</span><span class="sv"><span class="sev" data-lv="2"><span class="w">중간</span></span></span><span class="wh">전체 · shop.example.test · CWE-319 · 영향 중간 · 가능성 중간</span><span class="st" data-st="done">조치 완료</span><p class="ds"><b>영향</b>공용 무선망에서 로그인 정보 도청 가능. <b>조치</b>HTTPS 강제, HSTS 적용.</p></li>
+        <li class="srow blk" id="f12"><span class="no">12</span><span class="nm">서버 버전 정보 노출</span><span class="sv"><span class="sev" data-lv="1"><span class="w">낮음</span></span></span><span class="wh">전체 응답 · shop.example.test · CWE-200 · 영향 낮음 · 가능성 중간</span><span class="st">확인 중</span><p class="ds"><b>영향</b>공격 대상 선정에 활용 가능. <b>조치</b>응답 헤더에서 버전 제거(<code>server_tokens off</code>).</p></li>
+        <li class="srow blk" id="f13"><span class="no">13</span><span class="nm">비밀번호 재설정 링크 유효 시간 과다</span><span class="sv"><span class="sev" data-lv="1"><span class="w">낮음</span></span></span><span class="wh">비밀번호 찾기 메일 · shop.example.test · CWE-640 · 영향 중간 · 가능성 낮음</span><span class="st">확인 중</span><p class="ds"><b>영향</b>72시간 유효, 재사용 가능. <b>조치</b>30분, 1회 사용으로 제한.</p></li>
+        <li class="srow blk" id="f14"><span class="no">14</span><span class="nm">카드 번호 입력란 자동완성 허용</span><span class="sv"><span class="sev" data-lv="1"><span class="w">낮음</span></span></span><span class="wh">결제 대행사 화면 · pay.example.test · CWE-525 · 영향 중간 · 가능성 낮음</span><span class="st" data-st="acc">위험 수용</span><p class="ds"><b>영향</b>공용 PC 브라우저에 카드 번호 저장 가능. <b>조치</b>입력란 자동완성 끄기.</p></li>
+        <li class="srow blk" id="f15"><span class="no">15</span><span class="nm">robots.txt를 통한 관리자 경로 노출</span><span class="sv"><span class="sev" data-lv="1"><span class="w">낮음</span></span></span><span class="wh">shop.example.test · CWE-200 · 영향 낮음 · 가능성 중간</span><span class="st" data-st="done">조치 완료</span><p class="ds"><b>영향</b>관리자 주소가 공개 파일에 기재됨. <b>조치</b>관리자 경로 삭제.</p></li>
+        <li class="srow blk" id="f16"><span class="no">16</span><span class="nm">Referrer-Policy 헤더 미설정</span><span class="sv"><span class="sev" data-lv="0"><span class="w">참고</span></span></span><span class="wh">전체 응답 · shop.example.test · CWE-693 · 영향 낮음 · 가능성 낮음</span><span class="st" data-st="new">신규</span><p class="ds"><b>내용</b>외부 이동 시 이전 URL 전달 가능, 현재 직접 위험 없음. <b>권고</b><code>strict-origin-when-cross-origin</code></p></li>
+      </ul>
+    </section>
+
+    <!-- 5. 재점검 결과 -->
+    <section class="rs" id="s-re" aria-labelledby="s-re-h">
+      <h2 class="sec-h blk kwn" id="s-re-h">5. 재점검 결과</h2>
+      <div class="blk">
+        <p class="facts re-f"><span>재점검 일자<b>11월 15 · 18 · 19일</b></span><span>대상 버전<b><code>web-2611.18</code>(11월 18일 배포)</b></span></p>
+        <p class="para">최초 재현 절차를 같은 계정 역할로 다시 실행함. “재점검 확인”만 조치 완료로 봄. 고객 조치 회신은 재점검 전까지 상태를 바꾸지 않음.</p>
+      </div>
+      <table class="rt stack blk">
+        <thead><tr><th scope="col">번호</th><th scope="col">취약점</th><th scope="col">상태 변화</th><th scope="col">구분</th><th scope="col">근거</th></tr></thead>
+        <tbody>
+          <tr><td class="no"><a href="#f10">10</a></td><td class="nm">세션 쿠키 SameSite 속성 미설정</td><td class="st in">신규 → 조치 완료</td><td class="how in">재점검 확인</td><td class="txt">11월 19일. SameSite=Lax 확인.</td></tr>
+          <tr><td class="no"><a href="#f11">11</a></td><td class="nm">HTTP 평문 통신 허용</td><td class="st in">신규 → 조치 완료</td><td class="how in">재점검 확인</td><td class="txt">11월 18일. HTTPS 이동·HSTS 확인.</td></tr>
+          <tr><td class="no"><a href="#f15">15</a></td><td class="nm">robots.txt를 통한 관리자 경로 노출</td><td class="st in">신규 → 조치 완료</td><td class="how in">재점검 확인</td><td class="txt">11월 15일. 관리자 경로 삭제 확인.</td></tr>
+          <tr><td class="no"><a href="#f7">7</a></td><td class="nm">취약한 버전의 라이브러리 사용(jQuery)</td><td class="st in">확인 중 유지</td><td class="how in" data-k="claim">고객 조치 주장</td><td class="txt">11월 19일 배포 회신. 12월 1일 재점검 전까지 확인 중.</td></tr>
+          <tr><td class="no"><a href="#f9">9</a></td><td class="nm">클릭재킹 방어 헤더 미설정</td><td class="st in">신규 → 위험 수용</td><td class="how in">위험 수용 승인</td><td class="txt">제휴몰이 결제 화면을 iframe으로 사용. 개발팀장 승인, 11월 30일 재검토.</td></tr>
+          <tr><td class="no"><a href="#f14">14</a></td><td class="nm">카드 번호 입력란 자동완성 허용</td><td class="st in">신규 → 위험 수용</td><td class="how in">위험 수용 승인</td><td class="txt">결제 대행사 화면이라 직접 조치 불가. 대행사 통보.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 6. 부록 -->
+    <section class="rs ap" id="s-ap" aria-labelledby="s-ap-h">
+      <h2 class="sec-h blk kwn" id="s-ap-h">6. 부록</h2>
+
+      <h3 class="blk kwn">A. 위험도 · 상태 정의</h3>
+      <table class="rt stack blk">
+        <thead><tr><th scope="col">위험도</th><th scope="col">판단 기준</th><th scope="col">CVSS v4.0(CVSS-B)</th><th scope="col">조치 권고 시한</th><th scope="col">국내 3단계</th></tr></thead>
+        <tbody>
+          <tr><td class="in"><span class="sev" data-lv="4"><span class="w">치명</span></span></td><td class="txt">인증 없이 대량 개인정보·관리 권한 탈취</td><td class="in" data-l="CVSS-B">9.0–10.0</td><td class="in" data-l="시한">7일</td><td class="in" data-l="국내">상</td></tr>
+          <tr><td class="in"><span class="sev" data-lv="3"><span class="w">높음</span></span></td><td class="txt">회원 계정·개인정보 일부 탈취</td><td class="in" data-l="CVSS-B">7.0–8.9</td><td class="in" data-l="시한">30일</td><td class="in" data-l="국내">상</td></tr>
+          <tr><td class="in"><span class="sev" data-lv="2"><span class="w">중간</span></span></td><td class="txt">다른 취약점과 결합 시 피해</td><td class="in" data-l="CVSS-B">4.0–6.9</td><td class="in" data-l="시한">다음 재점검 전</td><td class="in" data-l="국내">중</td></tr>
+          <tr><td class="in"><span class="sev" data-lv="1"><span class="w">낮음</span></span></td><td class="txt">공격에 쓰일 정보 노출</td><td class="in" data-l="CVSS-B">0.1–3.9</td><td class="in" data-l="시한">다음 정기 배포</td><td class="in" data-l="국내">하</td></tr>
+          <tr><td class="in"><span class="sev" data-lv="0"><span class="w">참고</span></span></td><td class="txt">직접 위험 없음, 보안 강화 권고</td><td class="in" data-l="CVSS-B">0.0</td><td class="in" data-l="시한">선택</td><td class="in" data-l="국내">—</td></tr>
+        </tbody>
+      </table>
+      <dl class="kv st-def blk">
+        <dt>신규</dt><dd>처음 발견, 고객 확인 전</dd>
+        <dt>확인 중</dt><dd>고객 확인·조치 중(미조치에 포함)</dd>
+        <dt>조치 완료</dt><dd>재점검으로 확인함</dd>
+        <dt>위험 수용</dt><dd>고객이 근거·기한을 정해 승인함</dd>
+      </dl>
+
+      <h3 class="blk kwn">B. 점검 항목 판정표</h3>
+      <div class="ck blk">
+      <table class="rt" aria-label="점검 항목 판정 1–7">
+        <thead><tr><th scope="col">점검 항목</th><th scope="col">중요도</th><th scope="col">판정</th><th scope="col" class="r">번호</th></tr></thead>
+        <tbody>
+          <tr><td>SQL 인젝션</td><td>상</td><td>양호</td><td class="r zero">—</td></tr>
+          <tr><td>크로스사이트 스크립팅</td><td>상</td><td><b>취약</b></td><td class="r">4</td></tr>
+          <tr><td>불충분한 인증</td><td>상</td><td><b>취약</b></td><td class="r">2 · 5</td></tr>
+          <tr><td>불충분한 인가</td><td>상</td><td><b>취약</b></td><td class="r">1 · 3 · 6</td></tr>
+          <tr><td>불충분한 세션 관리</td><td>상</td><td>양호</td><td class="r">10</td></tr>
+          <tr><td>크로스사이트 요청 위조</td><td>상</td><td>양호</td><td class="r zero">—</td></tr>
+          <tr><td>파일 업로드</td><td>상</td><td>양호</td><td class="r zero">—</td></tr>
+        </tbody>
+      </table>
+      <table class="rt" aria-label="점검 항목 판정 8–13">
+        <thead><tr><th scope="col">점검 항목</th><th scope="col">중요도</th><th scope="col">판정</th><th scope="col" class="r">번호</th></tr></thead>
+        <tbody>
+          <tr><td>데이터 평문 전송</td><td>상</td><td>양호</td><td class="r">11</td></tr>
+          <tr><td>서버사이드 요청 위조</td><td>상</td><td>해당 없음</td><td class="r zero">—</td></tr>
+          <tr><td>취약한 비밀번호 복구</td><td>중</td><td><b>취약</b></td><td class="r">13</td></tr>
+          <tr><td>정보 누출</td><td>중</td><td><b>취약</b></td><td class="r">12</td></tr>
+          <tr><td>에러 페이지 노출</td><td>중</td><td><b>취약</b></td><td class="r">8</td></tr>
+          <tr><td>불필요한 HTTP Method</td><td>하</td><td>양호</td><td class="r zero">—</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note blk">국내 고객 제출용. 취약 6 · 양호 6 · 해당 없음 1(외부 URL 입력 기능 없음). 항목명·중요도는 견본으로, 납품 시 고객 지정 기준의 항목 코드로 바꿈.</p>
+
+      <h3 class="blk kwn">C. 일정 · 계정 · 테스트 흔적</h3>
+      <dl class="kv blk">
+        <dt>정기 점검</dt><dd>11월 3 · 6 · 10 · 13 · 17 · 20일, 각 09:00 시작</dd>
+        <dt>재점검</dt><dd>11월 15 · 18 · 19일 · 다음 12월 1일</dd>
+        <dt>점검 계정</dt><dd>일반 회원 A · B, 탈퇴 처리 회원 1(역할만 기재). 계정 정보는 별도 경로로 받아 종료 후 반납함.</dd>
+        <dt>테스트 흔적</dt><dd>상품 후기 1건(비공개)·챗봇 대화 10건 삭제 요청함. 게시판 글 2건 삭제함.</dd>
+      </dl>
+
+      <h3 class="blk kwn">D. 도구 · 모델 설정</h3>
+      <dl class="kv blk">
+        <dt>점검 도구</dt><dd>사이트 점검 <code>0.3.1</code> · 점검 ID <code>scan-7f3a2c</code></dd>
+        <dt>판정 보조 모델</dt><dd>공급사 API 모델(11월 1일 고정 버전) · temperature 0 · 프롬프트 <code>p-2611.1</code></dd>
+        <dt>수동 확인</dt><dd>브라우저 개발자 도구, HTTP 프록시</dd>
+        <dt>점검 규칙</dt><dd><ol class="codes" aria-label="번호 · 점검 규칙">
+        <li><span class="no">1</span><code>authz.idor.order</code></li>
+        <li><span class="no">2</span><code>authn.missing.admin</code></li>
+        <li><span class="no">3</span><code>llm.indirect.tool</code></li>
+        <li><span class="no">4</span><code>xss.reflected</code></li>
+        <li><span class="no">5</span><code>authn.no-lockout</code></li>
+        <li><span class="no">6</span><code>authz.orphan-file</code></li>
+        <li><span class="no">7</span><code>dep.outdated.jquery</code></li>
+        <li><span class="no">8</span><code>info.stacktrace</code></li>
+        <li><span class="no">9</span><code>hdr.frame-options</code></li>
+        <li><span class="no">10</span><code>cookie.samesite</code></li>
+        <li><span class="no">11</span><code>tls.http-allowed</code></li>
+        <li><span class="no">12</span><code>info.server-banner</code></li>
+        <li><span class="no">13</span><code>authn.reset-ttl</code></li>
+        <li><span class="no">14</span><code>form.autocomplete</code></li>
+        <li><span class="no">15</span><code>info.robots-admin</code></li>
+        <li><span class="no">16</span><code>hdr.referrer-policy</code></li>
+      </ol></dd>
+      </dl>
+      <p class="note blk">CWE 항목 설명은 <a href="https://cwe.mitre.org/data/index.html">CWE 목록</a> 참조.</p>
+
+      <h3 class="blk kwn">E. 개정 이력</h3>
+      <dl class="kv wide blk">
+        <dt>0.9판 · 11월 17일</dt><dd>중간 보고. 11월 17일까지 발견한 건</dd>
+        <dt>1.0판 · 11월 20일</dt><dd>최종 보고. 1·2번 추가, 재점검 결과(5절) 반영</dd>
+      </dl>    </section>
+  </article>
+
+  <footer class="foot"><span>사이트 점검 · 연습 서버</span><span>출처: 점검 서버 · 서울 시각 · 버전 <code>0.3.1</code></span></footer>
+</main>
+
+<section class="doc" aria-labelledby="doc-h">
+  <div class="wrap">
+    <h2 id="doc-h">견본 메모 · 08 보고서·문서(인쇄·PDF)</h2>
+    <p>03의 점검 결과를 남에게 건네는 문서로 묶은 것. 목차는 공개 점검 보고서·표준 문서 조사의 공통분모: 0 표지 → 1 경영진 요약(1쪽) → 2 범위와 방법(한계·시점 한정) → 3 발견 요약 표(전체 건, 상태 열) → 4 발견 상세(모든 건, 중간 이하 짧게) → 5 재점검 결과 → 6 부록. 화면에서는 01 껍데기 안 8:4(왼쪽 본문, 오른쪽 따라오는 차례), 인쇄하면 껍데기를 숨기고 A4 한 열. 회색 면은 증적 묶음에만, 인쇄에서는 그것도 가는 테두리로 바뀐다.</p>
+    <div class="row"><span>상태</span><div class="seg on-white" id="sw-state" role="group" aria-label="상태 바꿔 보기"></div></div>
+    <div class="row"><span>인쇄</span><a class="btn" href="?print=1">인쇄 모습 보기(흉내)</a></div>
+    <details>
+      <summary>숫자 목록과 각 쓰임</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>숫자</th><th>자리</th><th>보고 뭘 하나</th></tr></thead>
+        <tbody>
+          <tr><td>11월 20일 14:32 기준</td><td class="k">표지 · 인쇄 바닥 · 2절 시점 한정</td><td>이후 조치가 반영되지 않았다는 걸 안다. 회의 전에 보고서를 새로 만들지 정한다.</td></tr>
+          <tr><td>점검 기간 11월 1일–20일 · 1.0판</td><td class="k">표지 사실 · 인쇄 머리말</td><td>어느 판을 보는지. 중간 보고(0.9판)와 섞지 않는다.</td></tr>
+          <tr><td>10건</td><td class="k">1절 큰 숫자(미조치 취약점)</td><td>남은 일의 크기. 문서에서 가장 크게, 한 번만. 참고 등급은 넣지 않는다.</td></tr>
+          <tr><td>10월 31일 대비 4건 증가</td><td class="k">큰 숫자 아래</td><td>나아지는지 나빠지는지. 늘었으면 개발 일정에 조치 시간을 넣는다.</td></tr>
+          <tr><td>위험도별 미조치 · 조치 완료 · 위험 수용</td><td class="k">1절 표</td><td>일이 어디에 몰렸는지, 얼마나 처리했는지. 미조치 합은 큰 숫자라 합계 줄을 두지 않는다.</td></tr>
+          <tr><td>번호 1–16</td><td class="k">3절 표 · 4절 상세 · 5절 · 부록 B·D</td><td>회의·메일에서 “3번”처럼 가리킨다. 위험도순으로 매기고 판이 바뀌어도 유지한다.</td></tr>
+          <tr><td>재현율 8 / 10회</td><td class="k">3번 상세(AI 기능)</td><td>AI 결과가 매번 나오지 않는다는 것. 조치 후 재점검에서 0 / 10이 되는지 비교한다.</td></tr>
+          <tr><td>응답 200 · 401 · 500</td><td class="k">재현 절차(증적)</td><td>점검이 실제로 무엇을 받았는지. 개발자가 그대로 재현한다.</td></tr>
+          <tr><td>이번 주 · 11월 30일 · 12월 1일</td><td class="k">1절 우선 조치 · 5절</td><td>언제까지 무엇을 하나, 위험 수용을 언제 다시 보나.</td></tr>
+          <tr><td>재점검 날짜 · 대상 버전</td><td class="k">5절</td><td>어느 배포본에서 조치를 확인했는지. 고객 회신만 있는 건은 상태를 바꾸지 않는다.</td></tr>
+          <tr><td>CVSS 구간 · 조치 시한 · 상/중/하</td><td class="k">부록 A</td><td>등급의 근거와 국내 3단계로 옮길 때의 기준.</td></tr>
+          <tr><td>쪽 번호 n / N · 목차의 쪽</td><td class="k">인쇄 바닥 · 목차</td><td>종이에서 찾아간다. 화면에서는 목차가 링크라 쪽 번호를 숨긴다.</td></tr>
+          <tr><td>인쇄하면 n쪽</td><td class="k">인쇄 버튼 옆</td><td>뽑기 전에 분량을 안다.</td></tr>
+          <tr><td>점검 규칙 · 점검 ID · 도구 버전 · 모델 설정</td><td class="k">부록 D만(3번 모델 설정 제외)</td><td>식별 정보. 다른 도구·문서와 맞춰 볼 때만. 고정폭 글꼴.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>인쇄 규칙</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>항목</th><th>이렇게 한다</th></tr></thead>
+        <tbody>
+          <tr><td>종이</td><td>A4, 여백 위 18 · 옆 16 · 아래 20mm. 머리말 왼쪽 문서 이름·판, 오른쪽 기밀 표시·“샘플”. 바닥 왼쪽 기준 시각, 오른쪽 “n / N”(@page 가장자리 칸).</td></tr>
+          <tr><td>숨김</td><td>상단 바·메뉴·제목 자리·버튼·바닥글·견본 메모. 샘플 띠 대신 표지 맨 위에 “샘플” 한 줄.</td></tr>
+          <tr><td>쪽 시작</td><td>1 경영진 요약과 2 범위와 방법만 새 쪽에서(.pb). 1절은 한 쪽에 끝난다. 3절부터는 이어서 흐른다(A4 10쪽).</td></tr>
+          <tr><td>쪽 나눔</td><td>표·증적 묶음·표 줄·중간 이하 발견 한 줄은 쪽 경계에서 자르지 않는다(break-inside: avoid). 치명·높음 발견은 머리 / 설명·영향 / 재현 절차 / 조치 방안 칸 단위로. 제목은 다음 덩어리와 같은 쪽에(break-after: avoid). 표 머리는 쪽마다 다시.</td></tr>
+          <tr><td>넘어간 조각</td><td>발견 머리와 다른 쪽에 놓인 칸은 제목 앞에 “n번 · ”.</td></tr>
+          <tr><td>배경색</td><td>기대지 않는다. 회색 면은 가는 테두리로, 위험도 칸은 10px로 키우고 테두리 두께로 채운다(빈 칸 1px, 찬 칸 5px). 참고는 빈 칸 넷 + 낱말.</td></tr>
+          <tr><td>흑백</td><td>위험도는 칸 수 + 낱말. 선은 --hair 대신 --print-line(진한 회색).</td></tr>
+          <tr><td>링크</td><td>밖으로 가는 링크는 뒤에 주소를 작은 고정폭 글자로. 문서 안 링크(차례·번호)는 주소 없이.</td></tr>
+          <tr><td>차례</td><td>화면에서는 오른쪽 따라오는 링크 목록, 인쇄에서는 표지 아래 쪽 번호와 함께. 쪽 번호는 브라우저가 못 채워서 인쇄 직전에 같은 나눔 규칙으로 세어 넣는다.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+
+  var q = new URLSearchParams(location.search);
+  var SIM = q.get('print') === '1';
+  var STATE = ['ok', 'loading', 'none'].indexOf(q.get('state')) >= 0 ? q.get('state') : 'ok';
+  var root = document.documentElement, paper = $('paper');
+  var HEAD = ['웹 취약점 점검 보고서 · 11월 · 1.0판', '대외비 · 샘플(가상의 점검 결과)'], FOOT = '11월 20일 14:32 기준';
+
+  /* 위험도 네 칸: 낱말은 HTML에, 칸은 여기서. 참고(0)는 빈 칸 넷 */
+  [].forEach.call(document.querySelectorAll('.sev[data-lv]'), function (s) {
+    var lv = +s.getAttribute('data-lv'), m = h('span', { class: 'm', 'aria-hidden': 'true' });
+    for (var i = 1; i <= 4; i++) m.append(h('i', { class: i <= lv ? 'on' : null }));
+    s.insertBefore(m, s.firstChild);
+  });
+  /* 발견 조각 머리 앞 "n번 · " — 인쇄에서 다른 쪽에 떨어진 조각(.cont)에만 보인다 */
+  [].forEach.call(document.querySelectorAll('.fd'), function (fd) {
+    var no = fd.querySelector('.fd-h .no').textContent;
+    [].forEach.call(fd.querySelectorAll('.part h4'), function (h4) { h4.insertBefore(h('span', { class: 'pr-cont' }, no + '번 · '), h4.firstChild); });
+  });
+
+  /* ---------- 인쇄 규칙을 화면에도 적용(흉내·쪽 세기용) ---------- */
+  /* 인쇄 때 맞는 미디어 규칙만 켠다: print는 켜고, screen 전용은 끄고,
+     폭 조건은 A4 본문 폭(178mm)으로, (hover: hover)는 끈다. 끝나면 원래 글로 되돌린다 */
+  var PAGE_W_PX = 0;
+  function printMatch(t) {
+    if (/print/.test(t)) return true;
+    if (/screen/.test(t) || /hover/.test(t)) return false;
+    var ok = true, m;
+    if ((m = /max-width:\s*(\d+)px/.exec(t))) ok = ok && PAGE_W_PX <= +m[1];
+    if ((m = /min-width:\s*(\d+)px/.exec(t))) ok = ok && PAGE_W_PX >= +m[1];
+    return ok;
+  }
+  function printAsScreen(on) {
+    if (!PAGE_W_PX) PAGE_W_PX = mm(210 - 16 * 2);
+    [].forEach.call(document.styleSheets, function (sh) {
+      var rules; try { rules = sh.cssRules; } catch (e) { return; }
+      [].forEach.call(rules, function (r) {
+        if (r.type !== 4 || !r.media) return;
+        if (on) {
+          var t = r.media.mediaText;
+          if (/reduced-motion/.test(t)) return;
+          r.__orig = t; r.media.mediaText = printMatch(t) ? 'all' : 'not all';
+        } else if (r.__orig != null) { r.media.mediaText = r.__orig; r.__orig = null; }
+      });
+    });
+  }
+  function mm(n) { var d = h('div', { style: 'position:absolute;visibility:hidden;height:' + n + 'mm' }); document.body.append(d); var v = d.getBoundingClientRect().height; d.remove(); return v; }
+
+  /* 쪽 나누기: .blk 덩어리를 차례로 놓고, 쪽 끝을 넘으면 다음 쪽 맨 위로 민다(.kwn은 다음 덩어리와 함께) */
+  function paginate(PH, GAP, makeSpacer) {
+    var pitch = PH + GAP, spacers = [];
+    var atoms = [].filter.call(paper.querySelectorAll('.blk'), function (a) { return a.getClientRects().length; });
+    function origin() { return paper.getBoundingClientRect().top + parseFloat(getComputedStyle(paper).paddingTop); }
+    function top(el) { return el.getBoundingClientRect().top - origin(); }
+    function bot(el) { return el.getBoundingClientRect().bottom - origin(); }
+    for (var i = 0; i < atoms.length; i++) {
+      var a = atoms[i], t = Math.max(0, top(a)), j = i;
+      if (i === 0) continue;
+      while (atoms[j].classList.contains('kwn') && j + 1 < atoms.length) j++;
+      var b = bot(atoms[j]), n = Math.floor(t / pitch), end = n * pitch + PH;
+      var atTop = t - n * pitch < 1;
+      var push = (a.classList.contains('pb') && !atTop) || t > end || (b > end + 0.5 && b - t <= PH);
+      if (!push) continue;
+      var target = (n + 1) * pitch, sp = makeSpacer();
+      a.parentNode.insertBefore(sp, a);
+      sp.style.height = Math.max(0, target - t) + 'px';
+      sp.style.height = Math.max(0, parseFloat(sp.style.height) + target - top(a)) + 'px';
+      spacers.push({ el: sp, n: n + 1, bandTop: target - GAP - top(sp) });
+    }
+    var lastB = bot(atoms[atoms.length - 1]);
+    var pageOf = function (el) { return Math.floor((top(el) + 0.5) / pitch) + 1; };
+    /* 발견 머리와 다른 쪽에 놓인 조각에 .cont → 인쇄 때 "2번 · 조치 방안". 중간 이하(.srow)는 한 줄이 한 덩어리라 해당 없음 */
+    [].forEach.call(paper.querySelectorAll('.fd'), function (fd) {
+      var head = fd.querySelector('.fd-top'); if (!head) return;
+      var p0 = pageOf(head);
+      [].forEach.call(fd.querySelectorAll('.part'), function (pt) { pt.classList.toggle('cont', pageOf(pt) !== p0); });
+    });
+    return { pitch: pitch, pages: Math.floor(lastB / pitch) + 1, lastB: lastB, spacers: spacers, pageOf: pageOf };
+  }
+  function tocTargets() { return [].map.call(document.querySelectorAll('.toc a'), function (a) { return [a, document.querySelector(a.getAttribute('href') + ' h2')]; }); }
+  function fillToc(r) { tocTargets().forEach(function (x) { x[0].querySelector('.pg').textContent = r.pageOf(x[1]); }); }
+
+  /* 화면·인쇄 직전: 보이지 않게 재서 차례 쪽 번호와 쪽 수를 채운다 */
+  function measure() {
+    if (STATE !== 'ok' || paper.hidden) return;
+    printAsScreen(true); root.classList.add('measure');
+    var r = paginate(mm(297 - 18 - 20), 0, function () { return h('div'); });
+    fillToc(r);
+    r.spacers.forEach(function (s) { s.el.remove(); });
+    root.classList.remove('measure'); printAsScreen(false);
+    $('pages').textContent = '인쇄하면 A4 ' + r.pages + '쪽';
+  }
+
+  /* ?print=1: 인쇄 규칙을 화면에 걸고 쪽 경계를 회색 띠로 그린다 */
+  function band(cls, n, N) {
+    return h('div', { class: 'sim-band ' + cls, 'aria-hidden': 'true' },
+      n ? h('div', { class: 'f' }, h('span', null, FOOT), h('span', null, n + ' / ' + N)) : null,
+      n ? h('div', { class: 'x' }) : null,
+      h('div', { class: 'h' }, h('span', null, HEAD[0]), h('span', null, HEAD[1])));
+  }
+  function simulate() {
+    printAsScreen(true); root.classList.add('sim');
+    var PH = mm(297 - 18 - 20), GAP = mm(20) + mm(18) + 24;
+    var r = paginate(PH, GAP, function () { return h('div', { class: 'sim-gap' }); });
+    fillToc(r);
+    var N = r.pages;
+    r.spacers.forEach(function (s) { var b = band('', s.n, N); b.style.top = s.bandTop + 'px'; s.el.append(b); });
+    paper.prepend(h('div', { class: 'sim-band sim-head', 'aria-hidden': 'true' }, h('div', { class: 'h' }, h('span', null, HEAD[0]), h('span', null, HEAD[1]))));
+    var endSp = h('div', { class: 'sim-gap' }); paper.append(endSp);
+    var lastEnd = (N - 1) * r.pitch + PH, endTop = endSp.getBoundingClientRect().top - paper.getBoundingClientRect().top - parseFloat(getComputedStyle(paper).paddingTop);
+    endSp.style.height = Math.max(0, lastEnd - endTop) + mm(20) + 'px';
+    var f = h('div', { class: 'sim-band', 'aria-hidden': 'true', style: 'bottom:0' }, h('div', { class: 'f' }, h('span', null, FOOT), h('span', null, N + ' / ' + N)));
+    endSp.append(f);
+    $('pages').textContent = 'A4 ' + N + '쪽';
+    document.title = '인쇄 흉내 · ' + document.title;
+  }
+
+  /* ---------- 상태 ---------- */
+  var MONTHS = [['11', '11월'], ['10', '10월']], month = STATE === 'none' ? '10' : '11';
+  function render() {
+    var st = month === '10' ? 'none' : STATE;
+    var box = clear($('stbox'));
+    paper.hidden = st !== 'ok';
+    box.hidden = st === 'ok';
+    $('print').disabled = st !== 'ok';
+    if (st !== 'ok') $('pages').textContent = '';
+    if (st === 'loading') {
+      box.setAttribute('aria-busy', 'true');
+      box.append(h('div', { class: 'sk-line sk-doc', 'aria-label': '보고서 생성 중' },
+        h('span', { class: 'sk', style: 'width:22%' }), h('span', { class: 'sk', style: 'width:58%;height:var(--fs-sec)' }),
+        h('span', { class: 'sk', style: 'width:72%' }), h('span', { class: 'sk', style: 'width:90%;height:var(--fs-title);margin-top:var(--s-22)' }),
+        h('span', { class: 'sk', style: 'width:64%;height:var(--fs-title)' })),
+        h('p', { class: 'note', style: 'margin-top:var(--s-20)' }, '11월 20일 14:32 점검 기준으로 보고서 생성 중…'));
+    } else if (st === 'none') {
+      box.removeAttribute('aria-busy');
+      box.append(h('p', { class: 'empty' }, month === '10' ? '10월 점검 이력이 없어 보고서가 없어요.' : '생성된 보고서가 없어요. 첫 점검 완료 후 생성돼요.',
+        month === '10' ? h('button', { type: 'button', class: 'btn', onclick: function () { month = '11'; STATE = 'ok'; renderMonth(); render(); measure(); } }, '11월 보고서 보기') : null));
+    }
+  }
+  function renderMonth() {
+    var s = clear($('month'));
+    MONTHS.forEach(function (m) {
+      s.append(h('button', { type: 'button', 'aria-pressed': String(month === m[0]), disabled: STATE === 'loading', onclick: function () { month = m[0]; renderMonth(); render(); if (month === '11') measure(); } }, m[1]));
+    });
+  }
+  $('print').addEventListener('click', function () { window.print(); });
+  window.addEventListener('beforeprint', function () { if (!SIM) measure(); });
+  renderMonth();
+  render();
+
+  var sw = $('sw-state');
+  [['ok', '기본'], ['loading', '생성 중'], ['none', '보고서 없음']].forEach(function (x) {
+    sw.append(h('a', { href: '?state=' + x[0], 'aria-current': x[0] === STATE ? 'true' : null }, x[1]));
+  });
+
+  var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  ready.then(function () { if (SIM && STATE === 'ok') simulate(); else measure(); });
+})();
+</script>
+</body>
+</html>
