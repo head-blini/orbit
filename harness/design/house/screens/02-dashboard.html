@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 대시보드 · 자동매매 — 고정 디자인 틀</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* 이 화면만의 배치. 값은 tokens.css 변수만 */
+.hero { margin-top: var(--s-28); }
+.hero .chart-face { margin-top: var(--s-36); }
+.sk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-12) var(--s-32); flex-wrap: wrap; }
+.sk-chg { font-size: var(--fs-lg); margin-top: var(--s-10); }
+.sk-chg b { font-weight: var(--w-700); }
+.sk-chg span { color: var(--ink-3); font-weight: var(--w-500); font-size: var(--fs-body); margin-left: var(--s-8); }
+.sk-face { margin-top: var(--s-28); }
+.sk-note { margin-top: var(--s-14); }
+.hold { margin-top: var(--s-18); }
+.hold li + li { margin-top: var(--s-2); }
+.lim .mid { margin-top: var(--s-18); }
+.lim .lead { font-size: var(--fs-body); color: var(--ink-2); margin-top: var(--s-10); }
+.lim ul { margin-top: var(--s-28); }
+.ord-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-16) var(--s-32); flex-wrap: wrap; }
+.ord-head p { font-size: var(--fs-body); color: var(--ink-3); margin-top: var(--s-6); }
+.ord { margin-top: var(--s-20); }
+.ord .trow { grid-template-columns: 64px minmax(0, 260px) 48px 56px 88px 72px minmax(0, 1fr); }
+@media (max-width: 1099px) {
+  .side { margin-top: var(--s-64); }
+  .lim { margin-top: var(--s-72); }
+}
+@media (max-width: 767px) {
+  .hero { margin-top: var(--s-20); }
+  .hero .chart-face, .sk-face { margin-top: var(--s-24); }
+  .side { margin-top: var(--s-56); }
+  .lim { margin-top: var(--s-64); }
+  .ord-head .seg { width: 100%; }
+  .ord-head .seg button { flex: 1; justify-content: center; padding: 0 var(--s-6); }
+  .ord .trow { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .ord .t { grid-row: 1 / 3; }
+  .ord .c-qty, .ord .c-px { display: none; }
+  .ord .c-side { grid-column: 3; grid-row: 1; text-align: right; }
+  .ord .nm { grid-column: 2; grid-row: 1; }
+  .ord .st { grid-column: 3; grid-row: 2; text-align: right; font-size: var(--fs-md); }
+  .ord .why { grid-column: 2; grid-row: 2; font-size: var(--fs-md); }
+}
+</style>
+</head>
+<body>
+<div class="sample"><div class="wrap"><b>샘플 데이터</b> · 실제 계좌·시세가 아니에요<a href="../index.html">틀 목차</a></div></div>
+
+<header class="wrap top">
+  <p class="brand">자동매매<span>모의투자 · Alpaca 모의 계좌</span></p>
+  <div class="top-end"><p class="clock"><span class="d">11월 20일 금요일 · </span><b>뉴욕 14:32</b> · 장 열림</p></div>
+</header>
+
+<main class="wrap">
+  <section class="status" data-tone="ok" aria-labelledby="st-h">
+    <h1 id="st-h">자동매매 실행 중</h1>
+    <p>손실 한도 내 매매 중 · 매수 마감까지 <b>58분</b></p>
+  </section>
+
+  <div class="cols hero">
+    <section aria-labelledby="eq-l">
+      <p class="lbl" id="eq-l">총 평가금액</p>
+      <p class="big" id="eq-big"></p>
+      <p class="chg"><span id="eq-chg"></span><span class="when">전일 대비</span></p>
+      <figure class="face chart-face">
+        <div class="face-top">
+          <div class="seg" role="group" aria-label="평가금액 기간" id="eq-seg"></div>
+          <span class="unit">5분 간격 · 달러</span>
+        </div>
+        <div class="chart-host" id="eq-chart"></div>
+      </figure>
+    </section>
+
+    <section class="side" aria-labelledby="hold-h">
+      <h2 class="sec-h" id="hold-h">보유 종목</h2>
+      <p class="sub-h" id="hold-sub"></p>
+      <ul class="hold" id="hold"></ul>
+      <p class="sum"><span>평가손익 합계</span><b id="hold-tot"></b></p>
+    </section>
+  </div>
+
+  <div class="cols sec-gap">
+    <section aria-labelledby="sk-h" id="sk">
+      <div class="sk-head">
+        <div>
+          <h2 class="sec-h" id="sk-h"></h2>
+          <p class="mid" id="sk-px"></p>
+          <p class="sk-chg" id="sk-chg"></p>
+        </div>
+        <p class="facts" id="sk-facts"></p>
+      </div>
+      <figure class="face chart-face sk-face">
+        <div class="face-top">
+          <div class="seg" role="group" aria-label="종목 차트 기간"><button type="button" aria-pressed="true">당일 5분봉</button><button type="button" aria-pressed="false">3개월 일봉</button></div>
+          <span class="unit">빨강 상승 · 파랑 하락 · 달러</span>
+        </div>
+        <div class="chart-host" id="sk-chart"></div>
+      </figure>
+      <p class="note sk-note" id="sk-note"></p>
+    </section>
+
+    <section class="lim" aria-labelledby="lim-h">
+      <h2 class="sec-h" id="lim-h">손실 한도 · 주문 한도</h2>
+      <p class="mid" id="lim-big"></p>
+      <p class="lead">오늘 남은 주문 가능 건수예요. 일 주문 한도 10건 중 8건 사용.</p>
+      <ul id="lim"></ul>
+    </section>
+  </div>
+
+  <section class="sec-gap" aria-labelledby="ord-h">
+    <div class="ord-head">
+      <div>
+        <h2 class="sec-h" id="ord-h">오늘 주문</h2>
+        <p>매매 규칙에 걸린 주문은 거부하고 회색 줄에 사유를 표시해요. 최신순.</p>
+      </div>
+      <div class="seg on-white" role="group" aria-label="상태로 거르기" id="ord-f"></div>
+    </div>
+    <div class="ord" id="ord" role="table" aria-label="오늘 주문, 최신 순"></div>
+  </section>
+
+  <footer class="foot"><span>자동매매 · 모의투자</span><span>출처: Alpaca 모의 계좌·시세 · 뉴욕 시각</span></footer>
+</main>
+
+<section class="doc" aria-labelledby="doc-h">
+  <div class="wrap">
+    <h2 id="doc-h">견본 메모 · 02 대시보드</h2>
+    <p>compare/D.html을 tokens.css만으로 다시 짠 것. 구역마다 큰 숫자 하나(평가금액 · 종목 현재가 · 남은 주문), 회색 면은 차트 둘과 거부 주문 줄에만.</p>
+    <details>
+      <summary>숫자 목록과 각 쓰임</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>숫자</th><th>자리</th><th>보고 뭘 하나</th></tr></thead>
+        <tbody>
+          <tr><td>뉴욕 14:32 · 장 열림</td><td class="k">상단 바</td><td>화면이 지금 시각 기준인지, 장이 열려 있는지 본다. 장이 닫혔으면 아래 숫자는 마감 값이다.</td></tr>
+          <tr><td>58분</td><td class="k">상태 문장</td><td>신규 매수가 곧 중지된다는 걸 안다. 마감 전에 조정할 게 있으면 지금 한다.</td></tr>
+          <tr><td>$104,812.30</td><td class="k">첫 구역 큰 숫자</td><td>내 돈이 지금 얼마인지. 화면에서 가장 크게, 한 번만.</td></tr>
+          <tr><td>+$791.80 +0.76%</td><td class="k">평가금액 아래</td><td>오늘 벌었나 잃었나. 잃는 날이면 손실 한도 구역으로 눈을 내린다.</td></tr>
+          <tr><td>차트 축 값·시각</td><td class="k">평가금액 차트</td><td>언제 오르내렸는지. 전일 점선 위면 이익, 아래면 손실.</td></tr>
+          <tr><td>종목별 수익률·평가손익</td><td class="k">보유 종목</td><td>어느 종목이 끌어올리고 끌어내리나. 눌러서 아래 차트로 자세히 본다.</td></tr>
+          <tr><td>평가손익 합계</td><td class="k">보유 종목 아래</td><td>보유 종목 전체가 이익인지. 전일 대비(위)와 다른 숫자다: 평균 단가 기준.</td></tr>
+          <tr><td>종목 현재가 · 전일 대비</td><td class="k">종목 구역 큰 숫자</td><td>고른 종목이 오늘 어디 있는지. 보유 목록에는 현재가를 넣지 않아 겹치지 않게 했다.</td></tr>
+          <tr><td>평균 단가 · 손절가 · 비중</td><td class="k">종목 구역 사실 묶음</td><td>손절가까지 얼마나 남았나, 한 종목에 너무 몰렸나 판단한다.</td></tr>
+          <tr><td>차트의 매수·매도 표시(시각·주수)</td><td class="k">종목 차트</td><td>자동매매가 언제 사고팔았는지 가격 흐름 위에서 확인한다.</td></tr>
+          <tr><td>2건 남음</td><td class="k">손실 한도 구역 큰 숫자</td><td>오늘 주문을 더 낼 수 있는지. 0이면 내일까지 새 주문이 없다.</td></tr>
+          <tr><td>주간·월간 손실 / 한도</td><td class="k">한도 줄</td><td>신규 매수가 중지되기까지 여유가 얼마인지. 막대가 찰수록 가깝다.</td></tr>
+          <tr><td>일 신규 매수 2회 / 3회</td><td class="k">한도 줄</td><td>오늘 한 번 더 살 수 있는지.</td></tr>
+          <tr><td>09:45–15:30</td><td class="k">한도 줄</td><td>지금(막대의 세로선)이 매수 가능 시간 안인지.</td></tr>
+          <tr><td>필터 옆 건수</td><td class="k">오늘 주문 머리</td><td>거부가 몇 건인지 보고, 있으면 눌러 사유만 모아 본다.</td></tr>
+          <tr><td>주문 시각·수량·가격</td><td class="k">오늘 주문 표</td><td>체결 내역 확인. 좁은 폭에서는 수량·가격을 숨기고 시각·종목·구분·상태만.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var MINUS = '−', SVGNS = 'http://www.w3.org/2000/svg';
+  function $(id) { return document.getElementById(id); }
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+  function S(tag, attrs, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] != null) el.setAttribute(k, attrs[k]); });
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+  function fmt(n, d) { return Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function sign(n) { return n > 0 ? '+' : n < 0 ? MINUS : ''; }
+  function usd(n, signed) { return (signed ? sign(n) : (n < 0 ? MINUS : '')) + '$' + fmt(n, 2); }
+  function pct(n, d, signed) { return (signed ? sign(n) : (n < 0 ? MINUS : '')) + fmt(n, d == null ? 2 : d) + '%'; }
+  function tone(n) { return n > 0 ? 'up' : n < 0 ? 'down' : ''; }
+  function hm(m) { var a = Math.floor(m / 60), b = m % 60; return (a < 10 ? '0' : '') + a + ':' + (b < 10 ? '0' : '') + b; }
+  function splitNum(n) { var s = fmt(n, 2).split('.'); return [s[0], '.' + s[1]]; }
+
+  /* ---------- 샘플 데이터: compare/D.html과 같은 시드·값 ---------- */
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function seedOf(s) { var x = 7; for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return x; }
+  function walk(n, start, v, r, anchors) {
+    var p = [start];
+    for (var i = 1; i < n; i++) p.push(p[i - 1] * (1 + (r() - 0.5) * 2 * v));
+    var a = [[0, start]].concat(anchors.slice().sort(function (x, y) { return x[0] - y[0]; }));
+    var o = p.slice();
+    for (var k = 0; k < a.length - 1; k++) {
+      var i0 = a[k][0], i1 = a[k + 1][0]; if (i1 <= i0) continue;
+      var d0 = a[k][1] - o[i0], d1 = a[k + 1][1] - o[i1];
+      for (var j = i0; j <= i1; j++) p[j] = o[j] + d0 + (d1 - d0) * (j - i0) / (i1 - i0);
+    }
+    return p;
+  }
+  function toBars(cl, first, v, r, base, shape) {
+    return cl.map(function (c, i) {
+      var o = i ? cl[i - 1] : first;
+      return { o: o, c: c, h: Math.max(o, c) * (1 + r() * v * 0.7), l: Math.min(o, c) * (1 - r() * v * 0.7), v: Math.round(base * (shape ? shape(i) : 1) * (0.55 + r() * 0.9)) };
+    });
+  }
+  var OPEN = 570, NOW = 872, IB = 61, SLOTS = 78;
+  function tIdx(t) { var p = t.split(':'); return Math.floor((+p[0] * 60 + +p[1] - OPEN) / 5); }
+
+  var HOLD = [
+    { sym: 'AAPL', name: '애플',           qty: 30, avg: 212.40, cur: 221.15, prev: 218.90, stop: 205.00, vb: 52000 },
+    { sym: 'MSFT', name: '마이크로소프트', qty: 14, avg: 418.20, cur: 431.60, prev: 428.10, stop: 400.00, vb: 21000 },
+    { sym: 'SPY',  name: 'S&P 500 ETF',   qty: 16, avg: 548.20, cur: 561.40, prev: 558.30, stop: 530.00, vb: 64000 },
+    { sym: 'XOM',  name: '엑슨모빌',       qty: 35, avg: 112.60, cur: 115.30, prev: 112.10, stop: 106.00, vb: 18000 },
+    { sym: 'JPM',  name: 'JP모건',         qty: 20, avg: 243.10, cur: 238.85, prev: 241.50, stop: 222.00, vb: 15000 },
+    { sym: 'UNH',  name: '유나이티드헬스', qty: 12, avg: 512.30, cur: 498.70, prev: 503.20, stop: 465.00, vb: 12000 }
+  ];
+  var NAME = { NVDA: '엔비디아', ARKK: 'ARK 이노베이션 ETF', KO: '코카콜라' };
+  HOLD.forEach(function (x) { NAME[x.sym] = x.name; });
+  var ORDERS = [
+    { t: '09:38:10', sym: 'SPY',  side: 'buy',  qty: 10, kind: 'set',   st: 'blocked',  why: '매수 가능 시간 전 (09:45부터)', px: [561.10, 548.00, 584.00] },
+    { t: '09:47:12', sym: 'XOM',  side: 'buy',  qty: 35, kind: 'set',   st: 'filled',   px: [112.60, 106.00, 124.00] },
+    { t: '10:05:40', sym: 'NVDA', side: 'buy',  qty: 20, kind: 'set',   st: 'blocked',  why: '업종 비중 한도 30% 초과 (정보기술 31%)', px: [141.20, 134.00, 156.00] },
+    { t: '10:31:08', sym: 'JPM',  side: 'buy',  qty: 20, kind: 'set',   st: 'filled',   px: [243.10, 222.00, 266.00] },
+    { t: '11:02:55', sym: 'ARKK', side: 'buy',  qty: 40, kind: 'set',   st: 'blocked',  why: '매수 허용 종목 아님', px: [58.40, 54.00, 66.00] },
+    { t: '11:40:21', sym: 'AAPL', side: 'sell', qty: 10, kind: 'limit', st: 'filled',   px: [222.00] },
+    { t: '12:15:03', sym: 'MSFT', side: 'sell', qty: 4,  kind: 'limit', st: 'canceled', px: [436.00] },
+    { t: '12:48:30', sym: 'SPY',  side: 'sell', qty: 4,  kind: 'limit', st: 'filled',   px: [562.00] },
+    { t: '13:02:44', sym: 'KO',   side: 'buy',  qty: 10, kind: 'set',   st: 'open',     px: [62.10, 59.50, 67.00] },
+    { t: '13:51:16', sym: 'UNH',  side: 'sell', qty: 3,  kind: 'limit', st: 'filled',   px: [499.00] },
+    { t: '14:20:09', sym: 'XOM',  side: 'sell', qty: 5,  kind: 'limit', st: 'open',     px: [117.50] }
+  ];
+  var ST_LABEL = { filled: '체결', open: '미체결', canceled: '취소', blocked: '거부' };
+  var CASH = 68356.10, LAST = 104020.50;
+
+  var rows = HOLD.map(function (x) {
+    return { x: x, sym: x.sym, name: x.name, qty: x.qty, avg: x.avg, cur: x.cur, prev: x.prev, value: x.qty * x.cur, pnl: (x.cur - x.avg) * x.qty,
+             pct: (x.cur / x.avg - 1) * 100, dayPct: (x.cur / x.prev - 1) * 100, dayAmt: x.cur - x.prev, stop: x.stop };
+  });
+  var invested = rows.reduce(function (a, r) { return a + r.value; }, 0);
+  var equity = CASH + invested, pnl = equity - LAST, pnlPct = (equity / LAST - 1) * 100, limitPct = -2.0;
+  rows.forEach(function (r) { r.weight = r.value / equity * 100; });
+  rows.sort(function (a, b) { return b.value - a.value; });
+  var eqDay = walk(IB, LAST * 1.0004, 0.0009, rng(1717), [[IB - 1, equity]]);
+
+  function stockDay(x) {
+    var r = rng(seedOf(x.sym + 'd'));
+    var fills = ORDERS.filter(function (o) { return o.sym === x.sym && o.st === 'filled'; });
+    var anchors = fills.map(function (o) { return [tIdx(o.t), o.px[0]]; });
+    anchors.push([IB - 1, x.cur]);
+    var first = x.prev * (1 + (r() - 0.5) * 0.004);
+    var day = toBars(walk(IB, first, 0.0022, r, anchors), x.prev, 0.0022, r, x.vb, function (i) { var u = i / SLOTS; return 0.55 + 2.2 * Math.pow(u - 0.5, 2) * 4 / 2; });
+    return { day: day, marks: fills.map(function (o) { return { i: tIdx(o.t), side: o.side, p: o.px[0], qty: o.qty, t: o.t.slice(0, 5) }; }) };
+  }
+
+  /* ---------- 차트 틀: 가로 눈금선만, 값은 오른쪽. 색은 모두 tokens.css 클래스 ---------- */
+  function nice(x) { var p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+  function frame(host, H, lo, hi, fmtY, padB) {
+    var W = Math.max(240, Math.floor(host.clientWidth || 600));
+    var narrow = W < 520, padR = narrow ? 44 : 56;
+    var padT = 18, xH = 24, pH = H - padT - xH - (padB || 0), cw = W - padR;
+    var Y = function (v) { return padT + (hi - v) / (hi - lo) * pH; };
+    var X = function (i) { return (i + 0.5) / SLOTS * cw; };
+    var svg = S('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, class: 'ch', role: 'img' });
+    var step = nice((hi - lo) / (narrow ? 3 : 4));
+    for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
+      var y = Y(v);
+      svg.appendChild(S('line', { x1: 0, x2: cw, y1: y, y2: y, class: 'grid' }));
+      svg.appendChild(S('text', { x: W, y: y + 4, 'text-anchor': 'end' }, fmtY(v)));
+    }
+    svg.appendChild(S('text', { x: 0, y: H - 4 }, '09:30'));
+    svg.appendChild(S('text', { x: cw, y: H - 4, 'text-anchor': 'end' }, '16:00'));
+    (narrow ? [780] : [660, 780, 900]).forEach(function (m) {
+      svg.appendChild(S('text', { x: (m - OPEN) / 5 / SLOTS * cw, y: H - 4, 'text-anchor': 'middle' }, hm(m)));
+    });
+    return { svg: svg, W: W, cw: cw, H: H, X: X, Y: Y, padT: padT, pH: pH, narrow: narrow };
+  }
+
+  var gid = 0;
+  function drawEquity() {
+    var host = clear($('eq-chart'));
+    var lo = Math.min.apply(null, eqDay.concat([LAST])), hi = Math.max.apply(null, eqDay.concat([LAST]));
+    var sp = hi - lo; lo -= sp * 0.25; hi += sp * 0.12;
+    var narrow = (host.clientWidth || 600) < 520;
+    var f = frame(host, narrow ? 200 : 268, lo, hi, function (v) { return '$' + fmt(v / 1000, 1) + 'k'; });
+    var svg = f.svg, X = f.X, Y = f.Y, dir = pnl >= 0 ? 'up' : 'down';
+    var id = 'eqfill' + (++gid);
+    var defs = S('defs'), lg = S('linearGradient', { id: id, x1: 0, x2: 0, y1: 0, y2: 1 });
+    lg.appendChild(S('stop', { offset: '0', class: 'fill-top ' + dir }));
+    lg.appendChild(S('stop', { offset: '1', class: 'fill-bot ' + dir }));
+    defs.appendChild(lg); svg.appendChild(defs);
+    var yb = Y(LAST), bottom = f.padT + f.pH;
+    var d = eqDay.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join('');
+    svg.appendChild(S('path', { d: d + 'L' + X(eqDay.length - 1).toFixed(1) + ' ' + bottom + 'L' + X(0).toFixed(1) + ' ' + bottom + 'Z', fill: 'url(#' + id + ')' }));
+    svg.appendChild(S('line', { x1: 0, x2: f.cw, y1: yb, y2: yb, class: 'base' }));
+    svg.appendChild(S('path', { class: 'series ' + dir, d: d }));
+    var ex = X(eqDay.length - 1), ey = Y(eqDay[eqDay.length - 1]);
+    svg.appendChild(S('circle', { cx: ex, cy: ey, r: 5, class: 'end ' + dir }));
+    svg.appendChild(S('text', { x: 0, y: yb + 17, class: 'lab' }, '전일 ' + usd(LAST)));
+    svg.setAttribute('aria-label', '당일 평가금액 추이. 전일 ' + usd(LAST) + '에서 시작해 현재 ' + usd(equity) + '.');
+    host.appendChild(svg);
+  }
+
+  var SEL = rows[0], SD = stockDay(SEL.x);
+  function drawStock() {
+    var host = clear($('sk-chart'));
+    var bars = SD.day, lo = Infinity, hi = -Infinity;
+    bars.forEach(function (b) { lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); });
+    lo = Math.min(lo, SEL.prev); hi = Math.max(hi, SEL.prev);
+    var sp = hi - lo; lo -= sp * 0.1; hi += sp * 0.22;
+    var narrow = (host.clientWidth || 600) < 520;
+    var H = narrow ? 300 : 380, volH = Math.round(H * 0.15), gap = 14;
+    var f = frame(host, H, lo, hi, function (v) { return fmt(v, 0); }, volH + gap);
+    var svg = f.svg, X = f.X, Y = f.Y, slot = f.cw / SLOTS;
+    var yb = Y(SEL.prev);
+    svg.appendChild(S('line', { x1: 0, x2: f.cw, y1: yb, y2: yb, class: 'base' }));
+    var bw = Math.max(1.5, Math.min(8, slot * 0.6));
+    bars.forEach(function (b, i) {
+      var dir = b.c >= b.o ? 'up' : 'down', x = X(i), yt = Y(Math.max(b.o, b.c));
+      svg.appendChild(S('line', { x1: x, x2: x, y1: Y(b.h), y2: Y(b.l), class: 'wick ' + dir, 'stroke-width': 1 }));
+      svg.appendChild(S('rect', { x: x - bw / 2, y: yt, width: bw, height: Math.max(1, Y(Math.min(b.o, b.c)) - yt), class: 'body ' + dir, rx: Math.min(1.5, bw / 4) }));
+    });
+    var vTop = f.padT + f.pH + gap, vmax = Math.max.apply(null, bars.map(function (b) { return b.v; }));
+    bars.forEach(function (b, i) { var hh = b.v / vmax * (volH - 2); svg.appendChild(S('rect', { x: X(i) - bw / 2, y: vTop + volH - hh, width: bw, height: hh, class: 'vol', rx: Math.min(1.5, bw / 4) })); });
+    svg.appendChild(S('text', { x: 0, y: vTop + 11, class: 'lab' }, '거래량'));
+    svg.appendChild(S('text', { x: 0, y: yb + 17, class: 'lab' }, '전일 종가 ' + fmt(SEL.prev, 2)));
+    SD.marks.forEach(function (m) {
+      var x = X(m.i), sell = m.side === 'sell', bb = bars[m.i] || { h: m.p, l: m.p };
+      var yp = sell ? Y(bb.h) - 4 : Y(bb.l) + 4;
+      svg.appendChild(S('line', { x1: x, x2: x, y1: 22, y2: sell ? yp - 11 : yp + 11, class: 'stem' }));
+      svg.appendChild(S('path', { d: sell ? 'M' + (x - 7) + ' ' + (yp - 11) + 'L' + (x + 7) + ' ' + (yp - 11) + 'L' + x + ' ' + yp + 'Z'
+                                         : 'M' + (x - 7) + ' ' + (yp + 11) + 'L' + (x + 7) + ' ' + (yp + 11) + 'L' + x + ' ' + yp + 'Z', class: 'tri ' + (sell ? 'down' : 'up') }));
+      var label = m.t + ' ' + (sell ? '매도 ' : '매수 ') + m.qty + '주';
+      var lx = x + 8 > f.cw - 96 ? x - 8 : x + 8;
+      svg.appendChild(S('text', { x: lx, y: 16, class: 'lab-b', 'text-anchor': lx < x ? 'end' : 'start' }, label));
+    });
+    svg.setAttribute('aria-label', SEL.name + ' 당일 5분봉과 거래량. 전일 종가 ' + fmt(SEL.prev, 2) + ', 현재가 ' + fmt(SEL.cur, 2) + '.' +
+      (SD.marks.length ? ' 자동매매: ' + SD.marks.map(function (m) { return m.t + ' ' + (m.side === 'sell' ? '매도 ' : '매수 ') + m.qty + '주 ' + fmt(m.p, 2); }).join(', ') + '.' : ''));
+    host.appendChild(svg);
+  }
+
+  /* ---------- 평가금액 ---------- */
+  var eq = splitNum(equity);
+  $('eq-big').append(h('span', { class: 'cur' }, '$'), eq[0], h('span', { class: 'dec' }, eq[1]));
+  $('eq-chg').append(h('span', { class: tone(pnl) }, usd(pnl, true)), ' ', h('span', { class: tone(pnl) }, pct(pnlPct, 2, true)));
+  var period = '당일';
+  function renderSeg() {
+    var s = clear($('eq-seg'));
+    ['당일', '1주', '1개월', '3개월'].forEach(function (p) {
+      s.append(h('button', { type: 'button', 'aria-pressed': String(p === period), onclick: function () { period = p; renderSeg(); } }, p));
+    });
+  }
+  renderSeg();
+
+  /* ---------- 보유 종목 ---------- */
+  var tot = rows.reduce(function (a, r) { return a + r.pnl; }, 0);
+  $('hold-sub').textContent = rows.length + '종목 중 ' + rows.filter(function (r) { return r.pnl > 0; }).length + '종목 수익 · 선택하면 아래 차트에 표시돼요';
+  function renderHold() {
+    var ul = clear($('hold'));
+    rows.forEach(function (r) {
+      var on = r === SEL;
+      ul.append(h('li', null, h('button', { type: 'button', class: 'pick', 'aria-pressed': String(on), 'aria-label': r.name + ' ' + r.sym + ', 수익률 ' + pct(r.pct, 2, true) + ', 차트 보기',
+        onclick: function () { SEL = r; SD = stockDay(r.x); renderHold(); renderStock(); } },
+        h('span', { class: 'nm' }, r.name), h('span', { class: 'pc ' + tone(r.pnl) }, pct(r.pct, 2, true)),
+        h('span', { class: 's' }, r.sym + ' · ' + r.qty + '주', on ? h('span', { class: 'see' }, ' · 차트 표시 중') : null), h('span', { class: 'pv ' + tone(r.pnl) }, usd(r.pnl, true)))));
+    });
+  }
+  renderHold();
+  var tt = $('hold-tot'); tt.textContent = usd(tot, true); tt.className = tone(tot);
+
+  /* ---------- 종목 ---------- */
+  function renderStock() {
+    var hd = clear($('sk-h')); hd.append(SEL.name, h('span', null, SEL.sym + ' · ' + SEL.qty + '주 보유'));
+    var px = splitNum(SEL.cur), p = clear($('sk-px')); p.append(px[0], h('span', { class: 'dec' }, px[1]));
+    var c = clear($('sk-chg'));
+    c.append(h('b', { class: tone(SEL.dayAmt) }, sign(SEL.dayAmt) + fmt(SEL.dayAmt, 2) + ' ' + pct(SEL.dayPct, 2, true)), h('span', null, '전일 대비'));
+    var fx = clear($('sk-facts'));
+    fx.append(h('span', null, '평균 단가', h('b', null, fmt(SEL.avg, 2))), h('span', null, '손절가', h('b', null, fmt(SEL.stop, 2))), h('span', null, '비중', h('b', null, pct(SEL.weight, 1))));
+    $('sk-note').textContent = '손절가 도달 시 자동 매도해요. 평균 단가와 손절가는 당일 차트 범위 아래에 있어요.';
+    drawStock();
+  }
+  renderStock();
+
+  /* ---------- 손실 한도 ---------- */
+  var big = $('lim-big'); big.append('2', h('small', null, '건 남음'));
+  function lossRow(name, v, l) {
+    var ratio = v >= 0 ? 0 : Math.min(v / l, 1);
+    var note = v >= 0 ? '수익 구간' : '한도까지 ' + fmt(Math.abs(l) - Math.abs(v), 1) + '%p · 도달 시 신규 매수 중지';
+    return h('li', { class: 'lrow' }, h('span', { class: 'nm' }, name),
+      h('span', { class: 'v' }, v === null ? '' : h('span', { class: tone(v) }, pct(v, 1, true)), h('small', null, ' / 한도 ' + pct(l, 1, true))),
+      h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + ratio * 100 + '%' })),
+      h('span', { class: 'note' }, note));
+  }
+  var at = function (m) { return ((m - 570) / 390 * 100) + '%'; };
+  $('lim').append(
+    h('li', { class: 'lrow' }, h('span', { class: 'nm' }, '일 손실'), h('span', { class: 'v' }, h('small', null, '한도 ' + pct(limitPct, 1, true))),
+      h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: 'width:0' })), h('span', { class: 'note' }, '당일 수익 구간')),
+    lossRow('주간 손실', -1.2, -5.0),
+    lossRow('월간 손실', 0.8, -8.0),
+    h('li', { class: 'lrow' }, h('span', { class: 'nm' }, '일 신규 매수'), h('span', { class: 'v' }, '2회', h('small', null, ' / 3회')),
+      h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: 'width:66.7%' })), h('span', { class: 'note' }, '1회 남음')),
+    h('li', { class: 'lrow' }, h('span', { class: 'nm' }, '매수 가능 시간'), h('span', { class: 'v' }, '09:45–15:30', h('small', null, ' 뉴욕')),
+      h('span', { class: 'bar win', role: 'img', 'aria-label': '정규장 09:30–16:00 중 매수 가능 09:45–15:30, 현재 14:32' },
+        h('i', { style: 'left:' + at(585) + ';width:' + (345 / 390 * 100) + '%' }), h('span', { class: 'now', style: 'left:' + at(NOW) })),
+      h('span', { class: 'note' }, '손절·매도 주문은 장 마감까지 가능'))
+  );
+
+  /* ---------- 주문 ---------- */
+  var filter = 'all';
+  var FILTERS = [['all', '전체'], ['filled', '체결'], ['open', '미체결'], ['blocked', '거부']];
+  function renderOrders() {
+    var f = clear($('ord-f'));
+    FILTERS.forEach(function (x) {
+      var n = x[0] === 'all' ? ORDERS.length : ORDERS.filter(function (o) { return o.st === x[0]; }).length;
+      f.append(h('button', { type: 'button', 'aria-pressed': String(filter === x[0]), onclick: function () { filter = x[0]; renderOrders(); } }, x[1], h('span', { class: 'n' }, n)));
+    });
+    var box = clear($('ord'));
+    box.append(h('div', { class: 'trow th', role: 'row' }, ['시각', '종목', '구분', '수량', '가격', '상태', '비고'].map(function (t, i) {
+      return h('span', { role: 'columnheader', class: (i === 3 || i === 4) ? 'r' : null }, t);
+    })));
+    var list = ORDERS.filter(function (o) { return filter === 'all' || o.st === filter; }).slice().reverse();
+    if (!list.length) { box.append(h('p', { class: 'empty' }, '오늘 해당 상태의 주문이 없어요.')); return; }
+    list.forEach(function (o) {
+      var blocked = o.st === 'blocked';
+      var memo = blocked ? o.why : o.kind === 'set' ? '손절가 ' + fmt(o.px[1], 2) + ' 동시 설정' : o.st === 'open' ? '지정가 매도 대기' : o.st === 'canceled' ? '지정가 미도달로 취소' : '목표가 분할 매도';
+      box.append(h('div', { class: 'trow' + (blocked ? ' flag' : ''), role: 'row' },
+        h('span', { class: 't', role: 'cell' }, o.t.slice(0, 5)),
+        h('span', { class: 'nm', role: 'cell' }, NAME[o.sym], h('small', null, o.sym)),
+        h('span', { class: 'c-side', role: 'cell' }, h('span', { class: o.side === 'buy' ? 'up' : 'down' }, o.side === 'buy' ? '매수' : '매도')),
+        h('span', { class: 'c-qty r', role: 'cell' }, o.qty + '주'),
+        h('span', { class: 'c-px r', role: 'cell' }, fmt(o.px[0], 2)),
+        h('span', { class: 'st', role: 'cell' }, (blocked ? '× ' : '') + ST_LABEL[o.st]),
+        h('span', { class: 'why', role: 'cell' }, memo)));
+    });
+  }
+  renderOrders();
+
+  function drawAll() { drawEquity(); drawStock(); }
+  drawAll();
+  if ('ResizeObserver' in window) {
+    var lastW = {};
+    var ro = new ResizeObserver(function (es) {
+      es.forEach(function (e) { var id = e.target.id, w = Math.floor(e.target.clientWidth); if (lastW[id] === w) return; lastW[id] = w; id === 'eq-chart' ? drawEquity() : drawStock(); });
+    });
+    ro.observe($('eq-chart')); ro.observe($('sk-chart'));
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+})();
+</script>
+</body>
+</html>

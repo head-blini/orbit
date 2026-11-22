@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 앱 껍데기 — 고정 디자인 틀</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* 이 화면만의 배치. 값은 tokens.css 변수만 */
+.body-slots { margin-top: var(--s-28); row-gap: var(--s-24); }
+.body-slots .wide { grid-column: 1 / -1; min-height: 140px; }
+.with-side .status { margin-top: var(--s-56); }
+@media (max-width: 767px) { .with-side .status { margin-top: var(--s-36); } }
+</style>
+</head>
+<body>
+<div class="sample"><div class="wrap"><b>샘플 데이터</b> · 가상의 점검 도구예요<a href="../index.html">틀 목차</a></div></div>
+
+<div id="app"></div>
+
+<section class="doc" aria-labelledby="doc-h">
+  <div class="wrap">
+    <h2 id="doc-h">견본 메모 · 01 앱 껍데기</h2>
+    <p>모든 도구가 같은 네 자리를 쓴다: 상단 바(제품 이름 · 환경 | 시각 · 사용자), 메뉴(상단 탭 또는 왼쪽), 화면 제목 자리, 바닥글. 본문 배치는 8:4 두 열이 기본.</p>
+    <div class="row"><span>메뉴</span><div class="seg on-white" id="sw-nav" role="group" aria-label="메뉴 모양 바꿔 보기"></div></div>
+    <div class="row"><span>제목 자리 상태</span><div class="seg on-white" id="sw-state" role="group" aria-label="상태 바꿔 보기"></div></div>
+    <details>
+      <summary>숫자 목록과 각 쓰임</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>숫자</th><th>자리</th><th>보고 뭘 하나</th></tr></thead>
+        <tbody>
+          <tr><td>14:32 갱신</td><td class="k">상단 바</td><td>화면이 최신인지 본다. 연결이 끊기면 갈색으로 바뀌고 그 시각에서 멈춘다(“14:32 이후 끊김”).</td></tr>
+          <tr><td>18:00</td><td class="k">제목 자리 문장</td><td>다음 점검 전에 조치할 게 있는지 정한다. 제목 문장에 굵은 숫자는 이것 하나.</td></tr>
+          <tr><td>30분</td><td class="k">중지 상태 문장</td><td>얼마나 오래 멈췄는지 보고 다시 시작할지 정한다.</td></tr>
+          <tr><td>3 (메뉴 옆)</td><td class="k">“취약점” 메뉴</td><td>신규 취약점이 있으니 들어간다. 0이면 숫자를 지운다.</td></tr>
+          <tr><td>버전 0.3.1</td><td class="k">바닥글</td><td>문제를 알릴 때 적어 보낸다. 코드값이라 고정폭 글꼴.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>자리별 규칙</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>자리</th><th>이렇게 한다</th></tr></thead>
+        <tbody>
+          <tr><td>상단 바</td><td>왼쪽 제품 이름(17px 굵게) + 환경을 회색 글자로(“연습 서버”, “모의투자”). 오른쪽 마지막 갱신 시각, 사용자 동그라미. 선·그림자 없이 흰 바탕 그대로.</td></tr>
+          <tr><td>메뉴</td><td>화면 5개 이하는 상단 탭, 6개 이상이면 왼쪽 메뉴(200px). 지금 화면은 회색 면 + 굵게. 그 분야 사람이 쓰는 표준 이름으로 짓는다(“취약점”, “점검 대상”). 엔진 내부 이름(“findings”, “scope”)은 쓰지 않는다. 화면이 하나뿐이면 메뉴를 두지 않는다(02).</td></tr>
+          <tr><td>사용자</td><td>로그인이 있는 도구만. 혼자 쓰는 도구는 비운다(02).</td></tr>
+          <tr><td>화면 제목</td><td>대시보드는 상태 문장이 제목: 작은 상태 사각 + 굵은 한 줄 + 회색 설명 한 줄(숫자 하나만 굵게). 다른 화면은 화면 이름만. 제목 아래 설명문을 두지 않는다.</td></tr>
+          <tr><td>멈춤·끊김</td><td>사각과 제목 글자가 갈색, 오른쪽에 할 일 버튼 하나. 색만으로 말하지 않고 낱말(“중지”)을 쓴다.</td></tr>
+          <tr><td>바닥글</td><td>제품 · 환경 | 출처 · 기준 시각. 코드값(버전)은 여기서 고정폭으로.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var NAV = q.get('nav') === 'side' ? 'side' : 'top';
+  var STATE = ['ok', 'stop', 'loading', 'off'].indexOf(q.get('state')) >= 0 ? q.get('state') : 'ok';
+
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+  function link(nav, state) { return '?nav=' + nav + '&state=' + state; }
+
+  var ITEMS = NAV === 'top'
+    ? [['대시보드', true], ['취약점', false, 3], ['점검 대상', false], ['보고서', false]]
+    : [['대시보드', true], ['취약점', false, 3], ['점검 대상', false], ['점검 일정', false], ['보고서', false], ['위험 수용', false], ['설정', false]];
+
+  function menu() {
+    return h('nav', { class: 'menu', 'aria-label': '주 메뉴' }, ITEMS.map(function (it) {
+      return h('a', { href: '#', 'aria-current': it[1] ? 'page' : null }, it[0],
+        it[2] ? h('span', { class: 'n', 'data-tone': 'new' }, it[2], h('span', { class: 'vh' }, '건 신규')) : null);
+    }));
+  }
+
+  var off = STATE === 'off';
+  var top = h('header', { class: 'wrap top' },
+    h('p', { class: 'brand' }, '사이트 점검', h('span', null, '연습 서버')),
+    NAV === 'top' ? menu() : null,
+    h('div', { class: 'top-end' },
+      h('p', { class: 'clock', 'data-tone': off ? 'stop' : null }, h('span', { class: 'd' }, '11월 20일 금요일 · '), h('b', null, off ? '14:32 이후 끊김' : '14:32 갱신')),
+      h('button', { type: 'button', class: 'user', 'aria-label': '내 계정' }, '나')));
+
+  var status;
+  if (STATE === 'loading') {
+    status = h('section', { class: 'status', 'aria-busy': 'true', 'aria-label': '불러오는 중' },
+      h('div', { class: 'sk-line' }, h('span', { class: 'sk', style: 'width:180px;height:22px' }), h('span', { class: 'sk', style: 'width:320px' })));
+  } else if (STATE === 'ok') {
+    status = h('section', { class: 'status', 'data-tone': 'ok', 'aria-labelledby': 'st-h' },
+      h('h1', { id: 'st-h' }, '점검 진행 중'),
+      h('p', null, '정기 점검 · 다음 점검 ', h('b', null, '18:00')));
+  } else {
+    var stop = STATE === 'stop';
+    status = h('section', { class: 'status', 'data-tone': 'stop', 'aria-labelledby': 'st-h' },
+      h('h1', { id: 'st-h', role: 'status' }, stop ? '점검 중지' : '연결 끊김'),
+      stop ? h('p', null, '점검 대상 ', h('b', null, '30분'), '째 응답 없음 · 발견한 취약점은 유지돼요')
+           : h('p', null, '점검 서버에 연결할 수 없어요 · 마지막 수신 데이터 표시 중'),
+      h('button', { type: 'button', class: 'btn btn-primary' }, stop ? '다시 시작' : '다시 연결'));
+  }
+
+  var slots = h('div', { class: 'cols body-slots' },
+    h('div', { class: 'slot' }, h('b', null, '주 구역 · 8'), h('span', null, '큰 숫자 하나 + 그 숫자의 흐름 차트(회색 면). 02의 평가금액 구역.')),
+    h('div', { class: 'slot' }, h('b', null, '판단 재료 · 4'), h('span', null, '흰 바탕 위 가는 선 목록. 02의 보유 종목.')),
+    h('div', { class: 'slot wide' }, h('b', null, '기록 · 전체 폭'), h('span', null, '시간순 표. 걸린 줄만 회색 면. 02의 오늘 주문.')));
+
+  var foot = h('footer', { class: 'foot' }, h('span', null, '사이트 점검 · 연습 서버'), h('span', null, '출처: 점검 서버 · 서울 시각 · 버전 ', h('code', null, '0.3.1')));
+
+  var app = document.getElementById('app');
+  if (NAV === 'top') {
+    app.append(top, h('main', { class: 'wrap' }, status, slots, foot));
+  } else {
+    app.append(top, h('div', { class: 'wrap with-side' }, menu(), h('main', null, status, slots, foot)));
+  }
+
+  function sw(id, list, cur, mk) {
+    var box = document.getElementById(id);
+    list.forEach(function (x) { box.append(h('a', { href: mk(x[0]), 'aria-current': x[0] === cur ? 'true' : null }, x[1])); });
+  }
+  sw('sw-nav', [['top', '상단 탭'], ['side', '왼쪽 메뉴']], NAV, function (v) { return link(v, STATE); });
+  sw('sw-state', [['ok', '진행 중'], ['stop', '중지'], ['off', '연결 끊김'], ['loading', '불러오는 중']], STATE, function (v) { return link(NAV, v); });
+})();
+</script>
+</body>
+</html>

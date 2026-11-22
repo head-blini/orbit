@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 표·목록 + 상세 · 사이트 점검 — 고정 디자인 틀</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* 이 화면만의 배치. 값은 tokens.css 변수만. 찾기 칸·심각도·누르는 표 줄·증거·접힌 칸은 tokens.css 부품 */
+.work { margin-top: var(--s-28); }
+
+/* 도구 줄: 찾기 · 정렬 / 상태 거르기 */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-12) var(--s-16); }
+.tools-2 { margin-top: var(--s-16); display: flex; justify-content: space-between; align-items: center; gap: var(--s-8) var(--s-16); flex-wrap: wrap; }
+.tools-2 .unit { white-space: nowrap; }
+
+/* 목록: 누르는 표 줄의 열 폭 */
+.flist { margin-top: var(--s-20); }
+.frow { grid-template-columns: 128px minmax(0, 1fr) 84px 76px; }
+
+/* 상세: 오른쪽 4칸. 흰 바탕, 증거만 회색 면 */
+.pnav { display: flex; align-items: center; gap: var(--s-8); flex-wrap: wrap; }
+.pnav .pos { font-size: var(--fs-md); color: var(--ink-3); margin-right: auto; }
+.pnav .back { display: none; }
+.pmeta { margin-top: var(--s-24); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-6) var(--s-16); font-size: var(--fs-md); color: var(--ink-3); }
+.pmeta b { color: var(--ink); font-weight: var(--w-700); }
+.panel .sec-h { margin-top: var(--s-12); line-height: 1.35; }
+.panel .sub-h { margin-top: var(--s-6); }
+.panel h3 { margin-top: var(--s-28); font-size: var(--fs-body); font-weight: var(--w-700); }
+.panel h3 + p, .panel h3 + .evi { margin-top: var(--s-8); }
+.panel p.txt { color: var(--ink-2); }
+.pact { margin-top: var(--s-28); display: flex; flex-wrap: wrap; gap: var(--s-8); }
+.pmore { margin-top: var(--s-28); }
+.pempty { color: var(--ink-3); padding-top: var(--s-6); }
+.panel .sk-line { padding-top: var(--s-48); }
+
+/* 1099 이하: 한 열. 상세는 목록 자리를 대신하고 "목록으로"로 돌아간다 */
+@media (max-width: 1099px) {
+  .work[data-view="list"] .panel { display: none; }
+  .work[data-view="detail"] .lists { display: none; }
+  .pnav .back { display: inline-flex; }
+}
+@media (max-width: 767px) {
+  .work { margin-top: var(--s-20); }
+  .tools .seg { width: 100%; }
+  .tools .seg button { flex: 1; justify-content: center; }
+  .tools-2 .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .tools-2 .seg button { white-space: nowrap; }
+  .frow { grid-template-columns: minmax(0, 1fr) auto; }
+  .frow .c-nm { grid-column: 1; grid-row: 1 / 3; white-space: normal; }
+  .frow .nm { display: block; }
+  .frow .wh { display: block; margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .frow .c-sev { grid-column: 2; grid-row: 1; text-align: right; font-size: var(--fs-md); }
+  .frow .st { grid-column: 2; grid-row: 2; text-align: right; font-size: var(--fs-md); }
+  .frow .c-day { display: none; }
+  .pmeta { margin-top: var(--s-20); }
+}
+</style>
+</head>
+<body>
+<div class="sample"><div class="wrap"><b>샘플 데이터</b> · 가상의 점검 도구예요. 사이트·주소는 모두 지어낸 것이에요<a href="../index.html">틀 목차</a></div></div>
+
+<header class="wrap top">
+  <p class="brand">사이트 점검<span>연습 서버</span></p>
+  <nav class="menu" aria-label="주 메뉴">
+    <a href="01-shell.html">대시보드</a>
+    <a href="#" aria-current="page">취약점 <span class="n" data-tone="new">3<span class="vh">건 신규</span></span></a>
+    <a href="#">점검 대상</a>
+    <a href="#">보고서</a>
+  </nav>
+  <div class="top-end">
+    <p class="clock"><span class="d">11월 20일 금요일 · </span><b>14:32 갱신</b></p>
+    <button type="button" class="user" aria-label="내 계정">나</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="status" aria-labelledby="st-h">
+    <h1 id="st-h">취약점</h1>
+  </section>
+
+  <div class="cols work" id="work" data-view="list">
+    <section class="lists" aria-label="취약점 목록">
+      <div class="tools">
+        <label class="vh" for="q">취약점명·대상·URL 검색</label>
+        <input class="find" id="q" type="search" placeholder="취약점명·대상·URL 검색" autocomplete="off">
+        <div class="seg on-white" role="group" aria-label="정렬" id="sort"></div>
+      </div>
+      <div class="tools-2">
+        <div class="seg on-white" role="group" aria-label="상태로 거르기" id="filt"></div>
+        <span class="unit" id="count" aria-live="polite"></span>
+      </div>
+      <div class="flist" id="list"></div>
+    </section>
+
+    <section class="panel" id="panel" aria-label="취약점 상세"></section>
+  </div>
+
+  <footer class="foot"><span>사이트 점검 · 연습 서버</span><span>출처: 점검 서버 · 서울 시각 · 버전 <code>0.3.1</code></span></footer>
+</main>
+
+<section class="doc" aria-labelledby="doc-h">
+  <div class="wrap">
+    <h2 id="doc-h">견본 메모 · 03 표·목록 + 상세</h2>
+    <p>01 껍데기 + 02 기록 표를 누를 수 있게 한 것. 넓은 폭은 8:4 두 열로 목록 옆에 상세, 1099px 이하는 상세가 목록 자리를 대신하고 “목록으로”로 돌아간다. 고른 줄은 02 보유 목록처럼 회색 면 + 굵게, 회색 면은 그 줄과 증거 묶음에만.</p>
+    <div class="row"><span>상태</span><div class="seg on-white" id="sw-state" role="group" aria-label="상태 바꿔 보기"></div></div>
+    <details>
+      <summary>숫자 목록과 각 쓰임</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>숫자</th><th>자리</th><th>보고 뭘 하나</th></tr></thead>
+        <tbody>
+          <tr><td>14:32 갱신</td><td class="k">상단 바</td><td>목록이 최신인지 본다. 끊기면 01처럼 “14:32 이후 끊김”.</td></tr>
+          <tr><td>3 (메뉴 옆)</td><td class="k">“취약점” 메뉴</td><td>아직 안 본 신규 취약점이 있다. 목록에서 “신규” 줄이 그 셋이다.</td></tr>
+          <tr><td>거르기 칸 옆 건수</td><td class="k">상태로 거르기</td><td>미조치가 얼마나 남았나. 기본은 “미조치”만 보여 준다.</td></tr>
+          <tr><td>9건 · 위험도순</td><td class="k">거르기 오른쪽</td><td>검색·거르기를 한 뒤 지금 목록에 몇 줄이 남았는지. 거르기 건수와 다르면 검색어가 걸려 있다.</td></tr>
+          <tr><td>위험도 네 칸</td><td class="k">목록 첫 칸, 상세 위</td><td>먼저 조치할 것을 고른다. 칸 수와 낱말로 읽고 색은 쓰지 않는다.</td></tr>
+          <tr><td>발견일</td><td class="k">목록 마지막 칸</td><td>오래 방치된 취약점인지. 좁은 폭에서는 빼고 상세에서 본다.</td></tr>
+          <tr><td>1 / 9</td><td class="k">상세 맨 위</td><td>지금 목록에서 몇 번째를 보는지, 몇 개 남았는지. “다음”으로 넘기며 하나씩 처리한다.</td></tr>
+          <tr><td>응답 200 · 401 · 500</td><td class="k">확인 방법(증거 묶음)</td><td>점검이 실제로 무엇을 받았는지. 개발자에게 그대로 넘긴다.</td></tr>
+          <tr><td>최초 발견 · 최근 확인</td><td class="k">펼친 상세</td><td>조치 뒤에도 다시 나왔는지. 최근 확인이 마지막 점검이면 아직 남아 있다.</td></tr>
+          <tr><td>점검 규칙 · CWE · 점검 ID</td><td class="k">펼친 상세</td><td>식별 정보. 다른 도구·문서와 맞춰 볼 때만 쓴다. 고정폭 글꼴.</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+    <details>
+      <summary>자리별 규칙</summary>
+      <div class="tbl"><table>
+        <thead><tr><th>자리</th><th>이렇게 한다</th></tr></thead>
+        <tbody>
+          <tr><td>도구 줄</td><td>찾기 칸(05 입력 칸과 같은 테두리·모서리, 높이는 옆 칸 고르기 묶음과 같게) + 정렬 칸 고르기 두 개. 그 아래 상태 거르기와 건수. 거르기는 점검 담당자가 쓰는 조치 상태 이름(“미조치”, “조치 완료”, “위험 수용”).</td></tr>
+          <tr><td>목록 줄</td><td>02 기록 표와 같은 줄(가는 선, 약 56px). 취약점명은 보고서에 쓰는 표준 이름(예: “반사형 크로스사이트 스크립팅(XSS)”), 대상·화면은 옆 작은 회색 글자. 줄 전체가 누르는 버튼.</td></tr>
+          <tr><td>고른 줄</td><td>회색 면 + 이름 굵게. 색 띠·화살표 없이.</td></tr>
+          <tr><td>상세</td><td>넓은 폭은 오른쪽 4칸. 영향 · 확인 방법(회색 면 증거) · 조치 방안 순. 본문은 보고서 문체(~함/~음). 할 일 버튼은 진한 것 하나. 점검 규칙 id·CWE 같은 식별 정보는 맨 아래 접힌 칸에만.</td></tr>
+          <tr><td>좁은 폭</td><td>목록 줄은 2줄: 취약점명 / 대상·화면, 오른쪽에 위험도 / 상태. 발견일은 뺀다. 줄을 누르면 상세가 목록 자리를 대신한다.</td></tr>
+          <tr><td>상태</td><td>불러오는 중은 줄 자리에 막대, 검색·거르기 비활성. 처음부터 없음과 조건에 안 맞음은 다른 문장(뒤쪽은 “검색어 지우기” 버튼).</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v == null || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+
+  var q = new URLSearchParams(location.search);
+  var STATE = ['ok', 'loading', 'none'].indexOf(q.get('state')) >= 0 ? q.get('state') : 'ok';
+
+  /* ---------- 샘플 데이터: 가상의 쇼핑몰 점검. 오늘 = 11월 20일 ---------- */
+  var SEV = { 4: '치명', 3: '높음', 2: '중간', 1: '낮음' };
+  var ST = { 'new': '신규', check: '확인 중', fixed: '조치 완료', except: '위험 수용' };
+  var F = [
+    { sev: 4, st: 'new', d: 20, t: '09:12', name: '비인가 사용자의 타인 주문 정보 열람', site: 'shop.example.test', where: '주문 조회', last: '오늘 14:10', rule: 'authz.idor.order', cwe: 'CWE-639',
+      what: '주문 번호 변경만으로 타 회원의 이름·주소·전화번호가 포함된 주문 내역 조회 가능. 비로그인 상태에서도 동일함.',
+      evi: [['GET /api/orders/10482', '응답 200 · 타 회원 주문 조회됨'], ['GET /api/orders/10483', '응답 200 · 타 회원 주문 조회됨']],
+      how: '비로그인 상태에서 두 URL을 직접 요청함.',
+      fix: '주문 데이터 반환 전 서버에서 요청자와 주문 소유자의 일치 여부를 검증. 주문 번호 난독화만으로는 조치되지 않음.' },
+    { sev: 4, st: 'check', d: 19, t: '18:04', name: '관리자 페이지 인증 누락', site: 'admin.example.test', where: '관리자 메인', last: '오늘 14:10', rule: 'authn.missing.admin', cwe: 'CWE-306',
+      what: '관리자 URL 직접 접근 시 로그인 없이 회원 목록과 주문 관리 화면이 노출됨.',
+      evi: [['GET /admin/', '응답 200 · 회원 목록 노출']],
+      how: '세션이 없는 새 브라우저에서 관리자 URL에 접근함.',
+      fix: '관리자 페이지 전 구간에 인증 적용, 사내 IP에서만 접근 허용.' },
+    { sev: 3, st: 'new', d: 20, t: '09:40', name: '반사형 크로스사이트 스크립팅(XSS)', site: 'shop.example.test', where: '상품 검색', last: '오늘 14:10', rule: 'xss.reflected', cwe: 'CWE-79',
+      what: '검색어에 입력한 스크립트가 결과 화면에서 실행됨. 조작된 링크를 클릭한 사용자의 세션 탈취 가능.',
+      evi: [['GET /search?q=<script>alert(1)<\/script>', '응답 200 · 결과 화면에서 스크립트 실행됨']],
+      how: '검색 파라미터에 점검용 스크립트를 넣고 실행 여부를 확인함.',
+      fix: '검색어 출력 시 HTML 이스케이프 처리. CSP 적용 병행.' },
+    { sev: 3, st: 'new', d: 20, t: '10:05', name: '로그인 시도 횟수 제한 미흡', site: 'shop.example.test', where: '로그인', last: '오늘 14:10', rule: 'authn.no-lockout', cwe: 'CWE-307',
+      what: '동일 계정에 잘못된 비밀번호를 반복 입력해도 잠금·지연이 없음. 무차별 대입 공격에 노출됨.',
+      evi: [['POST /login  × 50회 연속', '응답 401 · 50회 모두 차단 없음']],
+      how: '점검 계정에 잘못된 비밀번호를 50회 연속 입력함.',
+      fix: '일정 횟수 실패 시 지연 또는 계정 잠금 적용, IP별 로그인 시도 횟수 제한.' },
+    { sev: 3, st: 'check', d: 18, t: '11:26', name: '탈퇴 회원 첨부 파일 접근 통제 미흡', site: 'files.example.test', where: '첨부 파일 다운로드', last: '오늘 14:10', rule: 'authz.orphan-file', cwe: 'CWE-284',
+      what: '탈퇴 회원이 올린 파일이 삭제되지 않으며, URL만 알면 누구나 다운로드 가능.',
+      evi: [['GET /download?id=88213', '응답 200 · 탈퇴 회원의 신분증 사본']],
+      how: '탈퇴 처리한 점검 계정의 파일 URL에 비로그인 상태로 접근함.',
+      fix: '탈퇴 시 첨부 파일 삭제, 다운로드 요청 시 요청자 권한 검증.' },
+    { sev: 2, st: 'check', d: 17, t: '14:02', name: '취약한 버전의 라이브러리 사용(jQuery)', site: 'shop.example.test', where: '전체 페이지', last: '오늘 14:10', rule: 'dep.outdated.jquery', cwe: 'CWE-1104',
+      what: '2016년 배포된 jQuery 1.12.4를 사용함. 공개된 취약점(CVE)이 있는 버전임.',
+      evi: [['GET /static/js/jquery-1.12.4.min.js', '응답 200 · 버전 1.12.4']],
+      how: '페이지가 불러오는 스크립트 파일의 버전 정보를 확인함.',
+      fix: '3.7 이상으로 업데이트. 업데이트 후 결제 화면 정상 동작 확인.' },
+    { sev: 2, st: 'check', d: 19, t: '09:55', name: '에러 메시지를 통한 서버 정보 노출', site: 'shop.example.test', where: '상품 상세', last: '오늘 14:10', rule: 'info.stacktrace', cwe: 'CWE-209',
+      what: '잘못된 상품 URL 요청 시 에러 화면에 서버 디렉터리 경로와 소스 코드 줄 번호가 노출됨.',
+      evi: [['GET /products/abc', '응답 500 · 서버 경로와 코드 줄 번호 노출']],
+      how: '상품 번호 자리에 문자열을 넣어 요청함.',
+      fix: '사용자에게는 일반 오류 메시지만 표시하고, 상세 내용은 서버 로그에만 기록.' },
+    { sev: 2, st: 'fixed', d: 17, t: '14:02', name: '세션 쿠키 SameSite 속성 미설정', site: 'shop.example.test', where: '로그인 후 전체 페이지', last: '11월 19일', rule: 'cookie.samesite-missing', cwe: 'CWE-1275',
+      what: '외부 사이트에서 발생한 요청에도 세션 쿠키가 함께 전송됨. CSRF 공격에 악용 가능.',
+      evi: [['Set-Cookie: session=…; Secure; HttpOnly', 'SameSite 속성 없음']],
+      how: '로그인 응답의 Set-Cookie 헤더를 확인함.',
+      fix: '세션 쿠키에 SameSite=Lax 설정.' },
+    { sev: 2, st: 'except', d: 12, t: '16:30', name: '클릭재킹 방어 헤더 미설정', site: 'shop.example.test', where: '결제', last: '오늘 14:10', rule: 'headers.frame-options', cwe: 'CWE-1021',
+      what: '외부 사이트가 결제 화면을 iframe으로 삽입할 수 있음. 클릭 유도 공격에 악용 가능.',
+      evi: [['GET /checkout', '응답 200 · frame-ancestors 설정 없음']],
+      how: '점검용 페이지에 결제 화면을 iframe으로 삽입함.',
+      fix: 'CSP frame-ancestors로 삽입 허용 도메인 지정.',
+      why: '제휴 쇼핑몰이 결제 화면을 iframe으로 사용 중. 11월 30일까지 위험 수용.' },
+    { sev: 2, st: 'fixed', d: 10, t: '13:15', name: 'HTTP 평문 통신 허용', site: 'admin.example.test', where: '관리자 메인', last: '11월 18일', rule: 'tls.http-allowed', cwe: 'CWE-319',
+      what: 'http 접속 시 https로 리다이렉트되지 않음. 같은 네트워크에서 통신 내용 스니핑 가능.',
+      evi: [['GET http://admin.example.test/', '응답 200 · https 리다이렉트 없음']],
+      how: 'http URL로 직접 접속함.',
+      fix: 'http 요청을 모두 https로 리다이렉트하고 HSTS 적용.' },
+    { sev: 1, st: 'check', d: 17, t: '14:02', name: '서버 버전 정보 노출', site: 'shop.example.test', where: '전체 응답', last: '오늘 14:10', rule: 'info.server-banner', cwe: 'CWE-200',
+      what: '모든 응답 헤더에 웹 서버 종류와 버전이 노출됨. 해당 버전의 알려진 취약점 탐색에 활용 가능.',
+      evi: [['Server: nginx/1.18.0', '전체 응답에 포함']],
+      how: '응답 헤더를 확인함.',
+      fix: '응답 헤더에서 버전 정보 제거(server_tokens off).' },
+    { sev: 1, st: 'check', d: 19, t: '10:31', name: '비밀번호 재설정 링크 유효 시간 과다', site: 'shop.example.test', where: '비밀번호 찾기 메일', last: '오늘 14:10', rule: 'authn.reset-ttl', cwe: 'CWE-640',
+      what: '재설정 링크가 72시간 동안 유효함. 메일 노출 시 그 기간 안에 계정 탈취 가능.',
+      evi: [['GET /reset?token=…', '발송 71시간 후에도 응답 200']],
+      how: '점검 계정으로 받은 링크를 시간 경과 후 다시 요청함.',
+      fix: '유효 시간 30분, 1회 사용으로 제한.' },
+    { sev: 1, st: 'except', d: 12, t: '16:30', name: '카드 번호 입력란 자동완성 허용', site: 'pay.example.test', where: '카드 입력', last: '오늘 14:10', rule: 'form.autocomplete-card', cwe: 'CWE-525',
+      what: '카드 번호 입력란에 브라우저 자동완성이 허용됨. 공용 PC에서 정보 노출 가능.',
+      evi: [['GET /card', '카드 번호 입력란 autocomplete 미지정']],
+      how: '카드 입력 화면의 입력란 속성을 확인함.',
+      fix: '카드 번호 입력란에 autocomplete="cc-number"로 용도 명시.',
+      why: '결제 대행사가 제공하는 화면이라 직접 조치 불가. 대행사에 통보함.' },
+    { sev: 1, st: 'fixed', d: 11, t: '15:48', name: 'robots.txt를 통한 관리자 경로 노출', site: 'shop.example.test', where: 'robots.txt', last: '11월 15일', rule: 'info.robots-disclosure', cwe: 'CWE-200',
+      what: 'robots.txt에 관리자 경로가 기재되어 누구나 확인 가능.',
+      evi: [['GET /robots.txt', '응답 200 · Disallow: /admin-2019/']],
+      how: '공개된 robots.txt를 확인함.',
+      fix: 'robots.txt에서 관리자 경로 삭제, 관리자 페이지에 인증 적용.' }
+  ];
+  F.forEach(function (f, i) { f.id = i; });
+
+  function dayText(d) { return d === 20 ? '오늘' : d === 19 ? '어제' : '11월 ' + d + '일'; }
+  function marks(lv) {
+    var m = h('span', { class: 'm', 'aria-hidden': 'true' });
+    for (var i = 1; i <= 4; i++) m.append(h('i', { class: i <= lv ? 'on' : null }));
+    return m;
+  }
+  function sevEl(lv, cls) { return h('span', { class: 'sev' + (cls ? ' ' + cls : ''), 'data-lv': String(lv) }, marks(lv), h('span', { class: 'w' }, SEV[lv])); }
+
+  /* ---------- 상태 ---------- */
+  var FILTERS = [['todo', '미조치'], ['fixed', '조치 완료'], ['except', '위험 수용'], ['all', '전체']];
+  var SORTS = [['sev', '위험도순'], ['new', '최신순']];
+  var work = $('work');
+  var narrow = window.matchMedia('(max-width: 1099px)');
+  /* 좁은 폭은 처음에 고른 줄이 없다. 상세에서 돌아오면 마지막으로 본 줄이 회색으로 남는다 */
+  var filter = 'todo', sort = 'sev', query = '', sel = narrow.matches ? -1 : 0;
+
+  function inFilter(f, k) { return k === 'all' ? true : k === 'todo' ? (f.st === 'new' || f.st === 'check') : f.st === k; }
+  function matches(f) {
+    if (!query) return true;
+    var s = (f.name + ' ' + f.site + ' ' + f.where + ' ' + f.rule + ' ' + f.cwe + ' ' + f.evi.map(function (e) { return e[0]; }).join(' ')).toLowerCase();
+    return s.indexOf(query.toLowerCase()) >= 0;
+  }
+  function stRank(s) { return { 'new': 0, check: 1, except: 2, fixed: 3 }[s]; }
+  function visible() {
+    var list = F.filter(function (f) { return inFilter(f, filter) && matches(f); });
+    list.sort(sort === 'sev'
+      ? function (a, b) { return b.sev - a.sev || stRank(a.st) - stRank(b.st) || b.d - a.d; }
+      : function (a, b) { return b.d - a.d || (b.t > a.t ? 1 : -1); });
+    return list;
+  }
+
+  function renderTools() {
+    var s = clear($('sort'));
+    SORTS.forEach(function (x) {
+      s.append(h('button', { type: 'button', 'aria-pressed': String(sort === x[0]), disabled: STATE !== 'ok', onclick: function () { sort = x[0]; render(); } }, x[1]));
+    });
+    var f = clear($('filt'));
+    FILTERS.forEach(function (x) {
+      var n = STATE === 'ok' ? F.filter(function (it) { return inFilter(it, x[0]); }).length : null;
+      f.append(h('button', { type: 'button', 'aria-pressed': String(filter === x[0]), disabled: STATE !== 'ok', onclick: function () { filter = x[0]; render(); } },
+        x[1], n == null ? null : h('span', { class: 'n' }, n)));
+    });
+    $('q').disabled = STATE !== 'ok';
+  }
+
+  function head() {
+    return h('div', { class: 'trow th frow', 'aria-hidden': 'true' }, h('span', null, '위험도'), h('span', null, '취약점'), h('span', null, '상태'), h('span', { class: 'r' }, '발견일'));
+  }
+
+  function renderList(list) {
+    var box = clear($('list'));
+    if (STATE === 'loading') {
+      $('count').textContent = '';
+      var ul = h('ul', { class: 'sk-rows', 'aria-busy': 'true', 'aria-label': '불러오는 중' });
+      [62, 48, 70, 55, 66, 44].forEach(function (w) {
+        ul.append(h('li', null, h('span', { class: 'sk', style: 'width:96px' }), h('span', { class: 'sk', style: 'width:' + w + '%' })));
+      });
+      box.append(head(), ul); return;
+    }
+    if (STATE === 'none') {
+      $('count').textContent = '';
+      box.append(h('p', { class: 'empty' }, '발견된 취약점이 없어요. 다음 점검은 18:00이에요.')); return;
+    }
+    $('count').textContent = list.length ? list.length + '건 · ' + (sort === 'sev' ? '위험도순' : '최신순') : '';
+    if (!list.length) {
+      /* 조건에 안 맞음: 다른 상태에 있으면 그쪽으로, 아예 없으면 찾기를 지운다 */
+      var elsewhere = F.filter(matches).length;
+      var label = FILTERS.filter(function (x) { return x[0] === filter; })[0][1];
+      var msg = query
+        ? '“' + query + '” 검색 결과가 ' + label + '에 없어요.' + (elsewhere && filter !== 'all' ? ' 전체에는 ' + elsewhere + '건 있어요.' : '')
+        : label + ' 취약점이 없어요.';
+      var act = query && elsewhere && filter !== 'all'
+        ? h('button', { type: 'button', class: 'btn', onclick: function () { filter = 'all'; render(); } }, '전체에서 보기')
+        : h('button', { type: 'button', class: 'btn', onclick: function () { query = ''; $('q').value = ''; filter = 'todo'; render(); } }, '검색어 지우기');
+      box.append(head(), h('p', { class: 'empty' }, msg, act));
+      return;
+    }
+    var ul2 = h('ul', { 'aria-label': '취약점 목록, ' + list.length + '건' });
+    list.forEach(function (f) {
+      var on = f.id === sel;
+      ul2.append(h('li', null, h('button', {
+        type: 'button', class: 'trow frow', 'aria-pressed': String(on),
+        'aria-label': SEV[f.sev] + ', ' + f.name + ', ' + f.site + ' ' + f.where + ', ' + ST[f.st] + ', ' + dayText(f.d) + ' 발견',
+        onclick: function () { sel = f.id; render(); if (narrow.matches) { work.dataset.view = 'detail'; window.scrollTo(0, 0); $('panel').focus(); } }
+      },
+        h('span', { class: 'c-sev' }, sevEl(f.sev)),
+        h('span', { class: 'c-nm' }, h('span', { class: 'nm' }, f.name), h('span', { class: 'wh' }, f.where + ' · ' + f.site)),
+        h('span', { class: 'st', 'data-st': f.st }, ST[f.st]),
+        h('span', { class: 'c-day r t' }, dayText(f.d)))));
+    });
+    box.append(head(), ul2);
+  }
+
+  function renderPanel(list) {
+    var p = clear($('panel'));
+    p.setAttribute('tabindex', '-1');
+    if (STATE === 'loading') {
+      p.setAttribute('aria-busy', 'true');
+      p.append(h('div', { class: 'sk-line' },
+        h('span', { class: 'sk', style: 'width:40%' }), h('span', { class: 'sk', style: 'width:90%;height:var(--fs-sec)' }),
+        h('span', { class: 'sk', style: 'width:60%' })));
+      return;
+    }
+    p.removeAttribute('aria-busy');
+    if (STATE === 'none' || !list.length) return;
+    var i = -1; list.forEach(function (f, k) { if (f.id === sel) i = k; });
+    var back = h('button', { type: 'button', class: 'btn back', onclick: function () { work.dataset.view = 'list'; } }, '목록으로');
+    if (i < 0) {
+      p.append(h('div', { class: 'pnav' }, back), h('p', { class: 'pempty' }, list.length ? '목록에서 취약점을 선택하면 상세가 표시돼요.' : '표시할 취약점이 없어요.'));
+      return;
+    }
+    var f = list[i];
+    function go(k) { sel = list[k].id; render(); }
+    add(p, [
+      h('div', { class: 'pnav' }, back,
+        h('span', { class: 'pos' }, (i + 1) + ' / ' + list.length),
+        h('button', { type: 'button', class: 'btn', disabled: i === 0, onclick: function () { go(i - 1); } }, '이전'),
+        h('button', { type: 'button', class: 'btn', disabled: i === list.length - 1, onclick: function () { go(i + 1); } }, '다음')),
+      h('p', { class: 'pmeta' }, sevEl(f.sev), h('span', null, h('b', null, ST[f.st]), ' · 발견 ' + dayText(f.d) + ' ' + f.t)),
+      h('h2', { class: 'sec-h', id: 'd-h' }, f.name),
+      h('p', { class: 'sub-h' }, f.site + ' · ' + f.where),
+      f.why ? [h('h3', null, '위험 수용 사유'), h('p', { class: 'txt' }, f.why)] : null,
+      h('h3', null, '영향'),
+      h('p', { class: 'txt' }, f.what),
+      h('h3', null, '확인 방법'),
+      h('ul', { class: 'face evi' }, f.evi.map(function (e) { return h('li', null, h('code', null, e[0]), h('span', null, e[1])); })),
+      h('p', { class: 'note' }, f.how),
+      h('h3', null, '조치 방안'),
+      h('p', { class: 'txt' }, f.fix),
+      h('div', { class: 'pact' },
+        f.st === 'new' || f.st === 'check'
+          ? [h('button', { type: 'button', class: 'btn btn-primary' }, '조치 완료 · 재점검'), h('button', { type: 'button', class: 'btn' }, '위험 수용')]
+          : f.st === 'except' ? h('button', { type: 'button', class: 'btn' }, '위험 수용 해제')
+          : h('p', { class: 'note' }, f.last + ' 재점검에서 조치 확인')),
+      h('details', { class: 'pmore' },
+        h('summary', null, '점검 이력 · 식별 정보'),
+        h('dl', null,
+          h('dt', null, '최초 발견'), h('dd', null, dayText(f.d) + ' ' + f.t),
+          h('dt', null, '최근 확인'), h('dd', null, f.last),
+          h('dt', null, '점검 규칙'), h('dd', null, h('code', null, f.rule)),
+          h('dt', null, 'CWE'), h('dd', null, h('code', null, f.cwe)),
+          h('dt', null, '점검 ID'), h('dd', null, h('code', null, 'scan-7f3a2c' + (f.id < 10 ? '0' : '') + f.id))))
+    ]);
+    p.setAttribute('aria-labelledby', 'd-h');
+  }
+
+  function render() {
+    renderTools();
+    var list = STATE === 'ok' ? visible() : [];
+    if (STATE === 'ok' && list.length && !list.some(function (f) { return f.id === sel; }) && !narrow.matches) sel = list[0].id;
+    renderList(list);
+    renderPanel(list);
+  }
+
+  $('q').addEventListener('input', function (e) { query = e.target.value.trim(); render(); });
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.target.value = ''; query = ''; render(); } });
+  narrow.addEventListener('change', function () { work.dataset.view = 'list'; render(); });
+  render();
+
+  var sw = $('sw-state');
+  [['ok', '기본'], ['loading', '불러오는 중'], ['none', '결과 없음']].forEach(function (x) {
+    sw.append(h('a', { href: '?state=' + x[0], 'aria-current': x[0] === STATE ? 'true' : null }, x[1]));
+  });
+})();
+</script>
+</body>
+</html>
