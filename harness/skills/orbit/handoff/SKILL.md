@@ -36,7 +36,7 @@ DONE WHEN: <끝났다고 볼 조건>
 |---|---|---|
 | researcher | 요청, 코드베이스, 공식 문서 | `.orbit/profile.json`, RESEARCH.md(출처 링크 포함) |
 | product | 요청, RESEARCH.md, 프로젝트 문서 | BRIEF.md |
-| designer | BRIEF.md, 코드, `design/` | DESIGN.md, `design/**`(tokens.json 등), 시각 리뷰는 최종 메시지와 `VISUAL_DONE`, 디자인 루프 회차는 DESIGN.md `## 시각 리뷰 <n>회차` 절 |
+| designer | BRIEF.md, 코드, `design/`, 사용자 틀(Lead가 READ로 준 절대 경로, designer.md가 정한 파일만) | DESIGN.md, `design/**`(tokens.json 등), 변주 `design/variants/<run-id>.html`, 시각 리뷰는 최종 메시지와 `VISUAL_DONE`, 디자인 루프 회차는 DESIGN.md `## 시각 리뷰 <n>회차` 절 |
 | data | BRIEF.md, 스키마·마이그레이션 파일 | DATA.md(스키마 변경·마이그레이션 계획·롤백 방법) |
 | architect | BRIEF.md, DESIGN.md, DATA.md, RESEARCH.md, 코드 | PLAN.md |
 | plan-checker | BRIEF.md, BRIEF 요구 추적표가 가리키는 요구 문서 원문, DESIGN.md, DATA.md, PLAN.md | PLAN_CHECK.md |
