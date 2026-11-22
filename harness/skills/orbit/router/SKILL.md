@@ -91,7 +91,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 | `approvals[].gate` | 언제 |
 |---|---|
 | `brief` | full 트랙, BRIEF.md 확정 |
-| `design` | UI가 크게 바뀔 때, DESIGN.md 확정. 또는 기준 화면이 없어 변주를 고를 때(고른 번호를 note에) |
+| `design` | UI가 크게 바뀔 때, DESIGN.md 확정. 또는 이 화면의 `기준 시안:` 줄이 없고 (새 화면이거나 사용자가 새 방향을 요청)이라 변주를 고를 때(고른 번호를 note에) |
 | `plan` | standard 이상, PLAN.md 확정 후 구현 시작 전 |
 | `db-migration` | 마이그레이션 실행(운영 환경 대상이면 무조건) |
 | `deploy` | 배포·외부 공개 동작 |
