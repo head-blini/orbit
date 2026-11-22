@@ -39,7 +39,7 @@ DONE WHEN: <끝났다고 볼 조건>
 | designer | BRIEF.md, 코드, `design/` | DESIGN.md, `design/**`(tokens.json 등), 시각 리뷰는 최종 메시지와 `VISUAL_DONE`, 디자인 루프 회차는 DESIGN.md `## 시각 리뷰 <n>회차` 절 |
 | data | BRIEF.md, 스키마·마이그레이션 파일 | DATA.md(스키마 변경·마이그레이션 계획·롤백 방법) |
 | architect | BRIEF.md, DESIGN.md, DATA.md, RESEARCH.md, 코드 | PLAN.md |
-| plan-checker | BRIEF.md, DESIGN.md, DATA.md, PLAN.md | PLAN_CHECK.md |
+| plan-checker | BRIEF.md, BRIEF 요구 추적표가 가리키는 요구 문서 원문, DESIGN.md, DATA.md, PLAN.md | PLAN_CHECK.md |
 | engineer | PLAN.md의 자기 태스크 | 코드 + 커밋, 최종 메시지로 SUMMARY 내용 |
 | debugger | VERIFY.md의 실패, 코드 | 수정 + DEBUG.md |
 | reviewer-correctness · reviewer-tests | PLAN.md, run 브랜치 diff | `reviews/<역할>.md`(Lead가 REVIEW.md로 병합), 최종 메시지는 경로와 차단 요약 |
@@ -57,7 +57,7 @@ DONE WHEN: <끝났다고 볼 조건>
 
 ## 산출물 최소 형식
 
-- **BRIEF.md**: 문제 / 누구를 위한 것 / 범위 안 / 범위 밖 / 성공 기준(관찰 가능한 것).
+- **BRIEF.md**: 문제 / 누구를 위한 것 / 범위 안 / 범위 밖 / 성공 기준(관찰 가능한 것) / 요구 추적표(요구 문서 경로, 요구마다 범위 안·범위 밖 판정).
 - **RESEARCH.md**: 질문 / 찾은 것(출처 링크, 확인 날짜) / 확인하지 못한 것 / 설계에 미치는 영향.
 - **DESIGN.md**: 사용자 흐름 / 화면과 상태(빈·로딩·에러) / 사용할 디자인 토큰 / 접근성 기준 / 열린 질문.
 - **DATA.md**: 스키마 변경 / 마이그레이션 계획(순서, 소요·잠금 예상) / 롤백 방법 / 데이터 무결성·백업 / 실행 승인 필요 여부.

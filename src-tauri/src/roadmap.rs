@@ -1,10 +1,12 @@
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const FILE: &str = "ROADMAP.md";
 pub const MAX_BYTES: u64 = 256 * 1024;
 pub const MAX_ENTRIES: usize = 500;
 pub const MAX_LINE: usize = 2000; // 바이트
+/// cwd에서 위로 올라가 저장소 최상위를 찾는 최대 단계 수
+const MAX_UP: usize = 32;
 
 #[derive(serde::Serialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -118,13 +120,9 @@ fn locate(dir: &Path) -> Result<std::path::PathBuf, Roadmap> {
     Ok(file)
 }
 
-/// dir/ROADMAP.md 하나를 읽는다. 링크·정션·폴더·범위 밖은 Error, 없으면 Missing.
-pub fn read(dir: &Path) -> Roadmap {
-    let file = match locate(dir) {
-        Ok(f) => f,
-        Err(r) => return r,
-    };
-    let f = match std::fs::File::open(&file) {
+/// 검사된 로드맵 파일 하나를 연다. 크기 제한을 열린 핸들로 확인한다.
+fn read_file(file: &Path) -> Roadmap {
+    let f = match std::fs::File::open(file) {
         Ok(f) => f,
         Err(e) => return err(&e.kind().to_string()),
     };
@@ -146,6 +144,48 @@ pub fn read(dir: &Path) -> Roadmap {
         return too_big();
     }
     parse(&buf)
+}
+
+/// dir/ROADMAP.md 하나를 읽는다. 링크·정션·폴더·범위 밖은 Error, 없으면 Missing.
+#[cfg(test)]
+fn read(dir: &Path) -> Roadmap {
+    match locate(dir) {
+        Ok(f) => read_file(&f),
+        Err(r) => r,
+    }
+}
+
+/// 홈 폴더(`HOME`, 없으면 `USERPROFILE`). 환경변수가 없거나 비어 있으면 None.
+fn home() -> Option<PathBuf> {
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).filter(|h| !h.is_empty()).map(PathBuf::from)
+}
+
+/// 로드맵 파일을 찾는다. 세션 폴더의 파일이 먼저이고, 없으면 위로 올라가 `.git`이 있는 첫 폴더의 파일.
+fn find(cwd: &Path, home: Option<&Path>) -> Result<PathBuf, Roadmap> {
+    match locate(cwd) {
+        Err(Roadmap::Missing) => {}
+        r => return r,
+    }
+    let Ok(start) = cwd.canonicalize() else { return Err(Roadmap::Missing) };
+    // 매핑 드라이브·정션이 UNC·장치 경로로 풀리면 상위를 stat하지 않는다(네트워크 접속 방지)
+    #[cfg(windows)]
+    if !matches!(
+        start.components().next(),
+        Some(std::path::Component::Prefix(x))
+            if matches!(x.kind(), std::path::Prefix::Disk(_) | std::path::Prefix::VerbatimDisk(_))
+    ) {
+        return Err(Roadmap::Missing);
+    }
+    let home = home.and_then(|h| h.canonicalize().ok());
+    for p in start.ancestors().take(MAX_UP + 1) {
+        if home.as_deref() == Some(p) || p.parent().is_none() {
+            break;
+        }
+        if std::fs::symlink_metadata(p.join(".git")).is_ok_and(|m| !m.file_type().is_symlink() && (m.is_dir() || m.is_file())) {
+            return locate(p);
+        }
+    }
+    Err(Roadmap::Missing)
 }
 
 /// 로컬 절대 경로 모양인가. 파일 시스템을 건드리지 않는다.
@@ -170,7 +210,10 @@ pub fn for_cwd(cwd: Option<&str>) -> Roadmap {
     if !local_abs(cwd) {
         return err("로컬 절대 경로가 아닙니다");
     }
-    read(Path::new(cwd))
+    match find(Path::new(cwd), home().as_deref()) {
+        Ok(f) => read_file(&f),
+        Err(r) => r,
+    }
 }
 
 /// 로드맵 파일의 변경 감지용 지문. 파일을 열지 않고 검사된 경로의 metadata만 본다.
@@ -181,13 +224,13 @@ pub enum Stamp {
     File { len: u64, modified: Option<std::time::SystemTime> },
 }
 
-/// `for_cwd`와 같은 검사(`local_abs`·`locate`)를 거친 뒤 지문을 만든다.
+/// `for_cwd`와 같은 검사(`local_abs`·`find`)를 거친 뒤 지문을 만든다.
 pub fn stamp(cwd: Option<&str>) -> Stamp {
     let Some(cwd) = cwd.filter(|c| !c.is_empty()) else { return Stamp::Missing };
     if !local_abs(cwd) {
         return Stamp::Rejected;
     }
-    match locate(Path::new(cwd)) {
+    match find(Path::new(cwd), home().as_deref()) {
         // 링크를 따라가지 않는다: locate 이후 바꿔치기돼도 일반 파일이 아니면 거부
         Ok(f) => match std::fs::symlink_metadata(&f) {
             Ok(m) if m.is_file() && !m.file_type().is_symlink() => Stamp::File { len: m.len(), modified: m.modified().ok() },
@@ -869,5 +912,132 @@ mod tests {
         std::fs::write(root.join("runs-real/a/STATE.json"), r#"{"track":"quick"}"#).unwrap();
         symlink(root.join("runs-real"), proj2.join(".orbit/runs")).unwrap();
         assert_eq!(raid_at(&proj2, "a"), Raid::None);
+    }
+
+    // ---- 저장소 최상위 찾기 ----
+    fn mk_root(root: &Path) -> PathBuf {
+        let sub = root.join("proj/a/b");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::create_dir_all(root.join("proj/.git")).unwrap();
+        sub
+    }
+
+    #[test]
+    fn root_cwd_file_wins() {
+        let root = tmp();
+        let sub = mk_root(&root);
+        std::fs::write(root.join("proj").join(FILE), "- [ ] top\n").unwrap();
+        std::fs::write(sub.join(FILE), "- [ ] here\n").unwrap();
+        assert_eq!(found(for_cwd(sub.to_str())).0, vec![l(Mark::Todo, "here")]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn root_found_from_subdir() {
+        let root = tmp();
+        let sub = mk_root(&root);
+        std::fs::write(root.join("proj").join(FILE), "- [ ] top\n").unwrap();
+        assert_eq!(found(for_cwd(sub.to_str())).0, vec![l(Mark::Todo, "top")]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn root_found_with_git_file() {
+        let root = tmp();
+        let sub = mk_root(&root);
+        std::fs::remove_dir_all(root.join("proj/.git")).unwrap();
+        std::fs::write(root.join("proj/.git"), "gitdir: x\n").unwrap();
+        std::fs::write(root.join("proj").join(FILE), "- [ ] top\n").unwrap();
+        assert_eq!(found(for_cwd(sub.to_str())).0, vec![l(Mark::Todo, "top")]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn root_missing_without_git() {
+        let root = tmp();
+        let sub = mk_root(&root);
+        std::fs::remove_dir_all(root.join("proj/.git")).unwrap();
+        std::fs::write(root.join("proj").join(FILE), "- [ ] top\n").unwrap();
+        let home = root.canonicalize().unwrap();
+        assert_eq!(find(&sub, Some(&home)), Err(Roadmap::Missing));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn root_home_is_canonicalized() {
+        let root = tmp();
+        let sub = root.join("h/sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::create_dir_all(root.join("h/.git")).unwrap();
+        std::fs::write(root.join("h").join(FILE), "- [ ] x\n").unwrap();
+        // 링크 경로로 준 home도 실제 경로로 풀려 그 폴더에서 멈춘다
+        let link = root.join("home-link");
+        std::os::unix::fs::symlink(root.join("h"), &link).unwrap();
+        assert_eq!(find(&sub, Some(&link)), Err(Roadmap::Missing));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn root_rejects_link() {
+        use std::os::unix::fs::symlink;
+        let root = tmp();
+        let sub = mk_root(&root);
+        std::fs::write(root.join("out.md"), "- [ ] x\n").unwrap();
+        symlink(root.join("out.md"), root.join("proj").join(FILE)).unwrap();
+        assert!(matches!(for_cwd(sub.to_str()), Roadmap::Error { .. }));
+        assert_eq!(stamp(sub.to_str()), Stamp::Rejected);
+        // cwd 자신의 링크·폴더는 루트에 정상 파일이 있어도 Error(상위로 넘어가지 않음)
+        std::fs::remove_file(root.join("proj").join(FILE)).unwrap();
+        std::fs::write(root.join("proj").join(FILE), "- [ ] top\n").unwrap();
+        symlink(root.join("out.md"), sub.join(FILE)).unwrap();
+        assert!(matches!(for_cwd(sub.to_str()), Roadmap::Error { .. }));
+        std::fs::remove_file(sub.join(FILE)).unwrap();
+        std::fs::create_dir_all(sub.join(FILE)).unwrap();
+        assert!(matches!(for_cwd(sub.to_str()), Roadmap::Error { .. }));
+        assert_eq!(stamp(sub.to_str()), Stamp::Rejected);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn root_stamp_follows() {
+        let root = tmp();
+        let sub = mk_root(&root);
+        std::fs::write(root.join("proj").join(FILE), "- [ ] a\n").unwrap();
+        let a = stamp(sub.to_str());
+        assert!(matches!(a, Stamp::File { len: 8, .. }), "{:?}", a);
+        std::fs::write(root.join("proj").join(FILE), "- [ ] abc\n").unwrap();
+        let b = stamp(sub.to_str());
+        assert!(matches!(b, Stamp::File { len: 10, .. }), "{:?}", b);
+        assert_ne!(a, b);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn root_stops_at_home_and_depth() {
+        let root = tmp();
+        let base = root.canonicalize().unwrap();
+        // .git이 home에만 있으면 home에서 멈춘다
+        let sub = root.join("h/sub");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::create_dir_all(root.join("h/.git")).unwrap();
+        std::fs::write(root.join("h").join(FILE), "- [ ] x\n").unwrap();
+        assert_eq!(find(&sub, Some(&base.join("h"))), Err(Roadmap::Missing));
+        assert!(find(&sub, Some(&base)).is_ok());
+        // 깊이: .git이 32단계 위면 찾고 33단계 위면 Missing
+        let top = root.join("d");
+        std::fs::create_dir_all(top.join(".git")).unwrap();
+        std::fs::write(top.join(FILE), "- [ ] x\n").unwrap();
+        let mut deep = top.clone();
+        for i in 0..32 {
+            deep = deep.join(format!("n{i}"));
+        }
+        std::fs::create_dir_all(&deep).unwrap();
+        assert!(find(&deep, Some(&base)).is_ok());
+        let deeper = deep.join("n32");
+        std::fs::create_dir_all(&deeper).unwrap();
+        assert_eq!(find(&deeper, Some(&base)), Err(Roadmap::Missing));
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
