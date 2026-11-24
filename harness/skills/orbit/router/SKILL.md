@@ -48,7 +48,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - full: 항상 적용한다. BRIEF 승인 질문에 N/M/K 줄을 붙인다(§4 [SCOPE]).
   - standard: 요청이 요구 문서(스펙·요구 목록)를 구현하라고 가리킬 때만 적용한다. 그때는 architect 전에 product를 부르고, N/M/K 줄은 PLAN 승인 질문에 붙인다(standard에는 BRIEF 승인이 없다).
   - quick: 적용하지 않는다. 요구 문서를 구현하라는 요청은 quick으로 분류하지 않는다.
-- **트랙 상향(H8)**: CLAUDE.md, `.claude/` 폴더, `.mcp.json`, `harness/hooks/`(관문), 플러그인 매니페스트(`.claude-plugin/`)를 바꾸거나 외부 스킬을 들이는 작업은 항상 full이다. 관문은 full 트랙과 `config` 승인이 없으면 CLAUDE.md·`.claude/` 폴더·`.mcp.json` 쓰기를 막는다. 플러그인의 agents·skills 본문(.md)만 바꾸는 작업은 full 강제가 아니고 크기대로 트랙을 고른다. 그런 run이 standard면 두 번째 리뷰어는 reviewer-rules다(관문 약화를 본다).
+- **트랙 상향(H8)**: CLAUDE.md, `.claude/` 폴더, `.mcp.json`, `harness/hooks/`(관문), 플러그인 매니페스트(`.claude-plugin/`)를 바꾸거나 외부 스킬을 들이는 작업은 항상 full이다. 관문은 full 트랙과 `config` 승인이 없으면 CLAUDE.md·`.claude/` 폴더·`.mcp.json` 쓰기를 막는다. 플러그인의 agents·skills 본문(.md)만 바꾸는 작업은 full 강제가 아니고 크기대로 트랙을 고른다([REVIEW-MAX2] 참고).
 
 ## 3. run 만들기
 
@@ -109,7 +109,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - worktree 격리(같은 파일을 병렬로 건드려야 하거나 태스크가 클 때만, 의존성 설치와 첫 빌드가 worktree마다 필요해 비싸다): handoff에 `WORKTREE: .orbit/wt/<task>`와 `BRANCH: orbit-wt/<run-id>/<task>`를 준다. WORKTREE가 없으면 engineer가 만든다. 웨이브가 끝나면 Lead가 run 브랜치에서 `git merge --no-ff orbit-wt/<run-id>/<task>`. 충돌은 engineer에게 맡긴다.
   - 정리: 웨이브 머지 뒤 Lead가 engineer를 불러 루트(run 브랜치)에서 `git worktree remove <WORKTREE>` → `git branch -d orbit-wt/<run-id>/<task>` 순서로 정리한다. 정리 호출에는 WORKTREE를 주지 않는다(GOAL에 경로만 적는다). `worktree remove`가 거부되면 `--force`를 쓰지 말고 사유를 보고한다.
 - review: diff에 맞는 리뷰어만 병렬 호출한다. reviewer-correctness·reviewer-tests는 호출 전에 Lead가 `RUN_DIR/reviews/<역할>.md`를 빈 내용으로 Write하고 그 파일을 WRITE로 준다. 나머지 리뷰어는 Write가 없어 최종 메시지로 받는다. → 리뷰 파일과 최종 메시지를 `gate` 스킬의 병합 규칙으로 REVIEW.md에 합친다.
-  - **[REVIEW-MAX2]** standard 트랙의 리뷰는 최대 2명이다: reviewer-correctness와, diff에 가장 맞는 리뷰어 1명. 전체 패널(기본 4 + 조건부)은 full 트랙에서만 돌린다. 하네스 agents·skills 본문만 바꾸는 run의 두 번째 리뷰어는 reviewer-rules다.
+  - **[REVIEW-MAX2]** standard 트랙의 리뷰는 최대 2명이다: reviewer-correctness와, diff에 가장 맞는 리뷰어 1명. 전체 패널(기본 4 + 조건부)은 full 트랙에서만 돌린다. 하네스 agents·skills 본문이 바뀐 standard run(다른 파일이 같이 바뀌어도 H8 대상이 없으면)의 두 번째 리뷰어는 reviewer-rules다(관문 약화를 본다).
   - full 트랙 기본 패널: reviewer-correctness, reviewer-tests, reviewer-maintainability, reviewer-rules.
   - 조건부(full 트랙에서 켜진 것만 추가): reviewer-performance(성능 민감 코드), reviewer-accessibility(UI 변경), reviewer-data(DB·마이그레이션 변경, data 역할이 꺼져 있을 때 최소 점검), reviewer-idiom(`profile.json`의 `stack`에 맞는 언어·프레임워크 관용구).
 - designer·data·devops·security-deep·qa-mobile은 §1 병합 결과가 켜짐일 때만 부른다.
