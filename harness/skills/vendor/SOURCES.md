@@ -65,6 +65,7 @@
 - 제외한 파일(실행 파일 등): `scripts/` 런처·`.cmd`, live-browser*.js, modern-screenshot.umd.js, engine-checksums.txt, 엔진 바이너리, hooks.md·live*.md·generate.md, ios.md·android.md, 글꼴, consent-rules.js.
 - 수정 내용: 한국어 번역·축약, 없는 명령 참조 제거, "바닥 / 프로젝트 문서가 우선하는 기본값" 2층 재배치.
 - 2026-11-22 변경: `ui-quality/SKILL.md` §0을 우선순위 사슬(바닥 > 프로젝트 디자인 문서 > 사용자 틀 > 기본값)로 바꾸고 `orbit:ui-craft` 참조를 넣음, 리뷰 절차 끝 줄의 "점수"를 "비교 기준"으로 수정.
+- 2026-11-24 변경: `ui-quality/SKILL.md` §0의 '신뢰할 수 없는 입력' 문장 삭제(역할 공통 문장이 맡음).
 - Apache §4(b) 변경 고지: `ui-quality/SKILL.md` 머리의 출처·변경 고지 줄에 달았다. 2026-11-22 변경도 그 고지 줄에 적었다.
 - Apache §4(d) NOTICE: 해당 없음(대상: ios.md·android.md·글꼴·consent-rules — 가져오지 않음). 고정 커밋의 `NOTICE.md`는 이 세 가지만 다룬다.
 - Apache §6 상표: 이름·상표를 쓰지 않으려고 스킬 폴더 이름을 중립(`ui-quality`)으로 지었다.
