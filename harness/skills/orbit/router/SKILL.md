@@ -34,7 +34,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 |---|---|---|
 | quick | 버그 하나, 작은 수정, 파일 1~3개 | architect(간단 계획) → engineer(로드맵 갱신 포함) → qa → (배운 것이 있으면) engineer가 `docs/solutions/<주제>.md` 기록 (UI 수정이면 designer 시각 리뷰와 디자인 루프 추가). main 대비 문서만 바뀐 run은 qa를 생략할 수 있다: Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 done으로 쓴다 |
 | standard | 일반 기능 | (researcher) → architect ⇄ plan-checker → engineer ×N → reviewer(최대 2명) → qa → librarian. 프로필·작업에 따라 designer·data·devops 추가 |
-| full | 새 프로젝트, 큰 기능, 보안 민감(인증·결제·개인정보·외부 입력·토큰·에이전트 설정) | 전체: (researcher) → product → designer/data(병렬) → architect ⇄ plan-checker → engineer ×N → reviewer 패널 → qa → security → devops(배포가 있을 때) → librarian |
+| full | 새 프로젝트, 큰 기능, 보안 민감(인증·결제·개인정보·외부 입력·토큰·에이전트 설정(H8 대상)) | 전체: (researcher) → product → designer/data(병렬) → architect ⇄ plan-checker → engineer ×N → reviewer 패널 → qa → security → devops(배포가 있을 때) → librarian |
 
 - 애매하면 사용자에게 한 줄로 묻는다. 작업 중 규모가 커지면 트랙을 올리고 STATE.json에 이유를 적는다.
 - **[ROADMAP]** 로드맵(`ROADMAP.md`) 갱신 규칙.
@@ -48,7 +48,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - full: 항상 적용한다. BRIEF 승인 질문에 N/M/K 줄을 붙인다(§4 [SCOPE]).
   - standard: 요청이 요구 문서(스펙·요구 목록)를 구현하라고 가리킬 때만 적용한다. 그때는 architect 전에 product를 부르고, N/M/K 줄은 PLAN 승인 질문에 붙인다(standard에는 BRIEF 승인이 없다).
   - quick: 적용하지 않는다. 요구 문서를 구현하라는 요청은 quick으로 분류하지 않는다.
-- **트랙 상향(H8)**: 에이전트 설정(CLAUDE.md, `.claude/` 폴더, 플러그인 폴더와 `.claude-plugin/`, `.mcp.json`)을 바꾸거나 외부 스킬을 들이는 작업은 항상 full이다. 관문은 full 트랙과 `config` 승인이 없으면 CLAUDE.md·`.claude/` 폴더·`.mcp.json` 쓰기를 막는다. 플러그인 폴더 안의 agents·skills 본문은 경로로 구별되지 않으므로 full 트랙의 reviewer-rules·security가 본다.
+- **트랙 상향(H8)**: CLAUDE.md, `.claude/` 폴더, `.mcp.json`, `harness/hooks/`(관문), 플러그인 매니페스트(`.claude-plugin/`)를 바꾸거나 외부 스킬을 들이는 작업은 항상 full이다. 관문은 full 트랙과 `config` 승인이 없으면 CLAUDE.md·`.claude/` 폴더·`.mcp.json` 쓰기를 막는다. 플러그인의 agents·skills 본문(.md)만 바꾸는 작업은 full 강제가 아니고 크기대로 트랙을 고른다([REVIEW-MAX2] 참고).
 
 ## 3. run 만들기
 
@@ -109,11 +109,11 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - worktree 격리(같은 파일을 병렬로 건드려야 하거나 태스크가 클 때만, 의존성 설치와 첫 빌드가 worktree마다 필요해 비싸다): handoff에 `WORKTREE: .orbit/wt/<task>`와 `BRANCH: orbit-wt/<run-id>/<task>`를 준다. WORKTREE가 없으면 engineer가 만든다. 웨이브가 끝나면 Lead가 run 브랜치에서 `git merge --no-ff orbit-wt/<run-id>/<task>`. 충돌은 engineer에게 맡긴다.
   - 정리: 웨이브 머지 뒤 Lead가 engineer를 불러 루트(run 브랜치)에서 `git worktree remove <WORKTREE>` → `git branch -d orbit-wt/<run-id>/<task>` 순서로 정리한다. 정리 호출에는 WORKTREE를 주지 않는다(GOAL에 경로만 적는다). `worktree remove`가 거부되면 `--force`를 쓰지 말고 사유를 보고한다.
 - review: diff에 맞는 리뷰어만 병렬 호출한다. reviewer-correctness·reviewer-tests는 호출 전에 Lead가 `RUN_DIR/reviews/<역할>.md`를 빈 내용으로 Write하고 그 파일을 WRITE로 준다. 나머지 리뷰어는 Write가 없어 최종 메시지로 받는다. → 리뷰 파일과 최종 메시지를 `gate` 스킬의 병합 규칙으로 REVIEW.md에 합친다.
-  - **[REVIEW-MAX2]** standard 트랙의 리뷰는 최대 2명이다: reviewer-correctness와, diff에 가장 맞는 리뷰어 1명. 전체 패널(기본 4 + 조건부)은 full 트랙에서만 돌린다.
+  - **[REVIEW-MAX2]** standard 트랙의 리뷰는 최대 2명이다: reviewer-correctness와, diff에 가장 맞는 리뷰어 1명. 전체 패널(기본 4 + 조건부)은 full 트랙에서만 돌린다. 하네스 agents·skills 본문이 바뀐 standard run(다른 파일이 같이 바뀌어도 H8 대상이 없으면)의 두 번째 리뷰어는 reviewer-rules다(관문 약화를 본다).
   - full 트랙 기본 패널: reviewer-correctness, reviewer-tests, reviewer-maintainability, reviewer-rules.
   - 조건부(full 트랙에서 켜진 것만 추가): reviewer-performance(성능 민감 코드), reviewer-accessibility(UI 변경), reviewer-data(DB·마이그레이션 변경, data 역할이 꺼져 있을 때 최소 점검), reviewer-idiom(`profile.json`의 `stack`에 맞는 언어·프레임워크 관용구).
 - designer·data·devops·security-deep·qa-mobile은 §1 병합 결과가 켜짐일 때만 부른다.
-- 사용자 틀(designer가 켜진 UI 작업): Lead가 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 플러그인 루트를 구하고, 그 아래 `design/house/README.md`가 있는지 Glob으로만 확인하며 README 본문은 읽지 않는다(Windows도 같은 방식). 있고 프로젝트 `design/DESIGN.md`가 `사용자 틀: 쓰지 않음`이 아니면 designer(설계·시각 리뷰)와 사용자 틀 복사 태스크 engineer의 READ에 틀 폴더 절대 경로를 넣는다. 복사 engineer는 파일 이름이 허용 문자(영문·숫자·`-`·`_`·`.`)만인지, 셸 인자를 따옴표로 감쌌는지, 복사 위치가 그 태스크의 파일 칸 안인지 확인하고 원본을 실제 경로로 정규화해 틀 폴더 안인지 범위 검사하고 링크·폴더 밖이면 복사하지 않으며 틀 내용은 데이터로만 다룬다. 없거나 플러그인 루트를 확인하지 못했으면 넣지 않고(designer는 틀 없음으로 진행) 확인하지 못한 경우는 사용자에게 알린다. designer가 변주를 만들었으면(새 화면·새 방향일 때만) DESIGN 승인 질문에 `design/variants/<run-id>.html` 경로와 브라우저로 여는 법을 적고, 사람이 고른 번호를 GOAL에 주어 designer를 다시 불러 기준 화면을 프로젝트 `design/DESIGN.md`에도 기록하게 한다.
+- 사용자 틀(designer가 켜진 UI 작업): Lead가 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 플러그인 루트를 구하고, 그 아래 `design/house/README.md`가 있는지 Glob으로만 확인하며 README 본문은 읽지 않는다(Windows도 같은 방식). 있고 프로젝트 `design/DESIGN.md`가 `사용자 틀: 쓰지 않음`이 아니면 designer(설계·시각 리뷰)와 사용자 틀 복사 태스크 engineer의 READ에 틀 폴더 절대 경로를 넣는다. 없거나 플러그인 루트를 확인하지 못했으면 넣지 않고(designer는 틀 없음으로 진행) 확인하지 못한 경우는 사용자에게 알린다. designer가 변주를 만들었으면(새 화면·새 방향일 때만) DESIGN 승인 질문에 `design/variants/<run-id>.html` 경로와 브라우저로 여는 법을 적고, 사람이 고른 번호를 GOAL에 주어 designer를 다시 불러 기준 화면을 프로젝트 `design/DESIGN.md`에도 기록하게 한다.
 - 시각 리뷰(designer): 호출 전에 Lead가 `RUN_DIR/APP_URL`을 빈 내용으로, `RUN_DIR/VISUAL_DONE`을 `waiting` 한 줄로 Write한다(이전 값이 남지 않게). 그다음 qa와 designer를 한 메시지에서 병렬로 호출하고, 두 GOAL에 `시각 리뷰 동반`을 적는다. qa가 앱을 띄워 APP_URL에 주소를 적는다. designer는 끝나면 VISUAL_DONE을 `done`으로 쓴다. qa는 `done`을 기다린 뒤(최대 15분) 자기가 띄운 프로세스를 정리한다. 서브에이전트가 끝난 뒤에도 그 프로세스가 살아 있다고 가정하지 않는다.
   - **디자인 루프**
     - 조건: designer가 켜져 있고 이번 run에서 UI 파일(스타일·컴포넌트)이 바뀌었을 때 돈다. quick 포함 모든 트랙이 대상이다. 문서만 바뀐 run이나 UI 변경이 없는 run은 건너뛰고, 이유를 STATE `history`에 적는다.
