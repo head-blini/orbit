@@ -45,6 +45,28 @@ tools: Read, Grep, Glob, WebSearch, WebFetch, Write
 
 근거 없이 신호를 켜지 않는다. 확인하지 못한 것은 비워 둔다. 파일이 이미 있으면 사용자가 고친 값을 덮어쓰지 않고 차이만 RESEARCH.md에 적는다.
 
+### 검증 준비물 (`verify`)
+
+프로필 최상위에 `verify` 키를 함께 쓴다. architect가 완료 기준의 확인 방법을 쓰고 qa가 그대로 실행할 때 run마다 다시 찾지 않게 하려는 것이다. 프로젝트 CLAUDE.md·README·매니페스트에서 실제로 확인한 것만 적고, 없는 것은 `null`로 둔다.
+
+```json
+"verify": {
+  "build": "npm run build",
+  "test": "npm test",
+  "start": "npm run dev",
+  "url": "http://localhost:5173/",
+  "mock": null,
+  "smoke": null,
+  "human": ["실제 기기에서만 보이는 것"]
+}
+```
+
+- `build`·`test`: 저장소 루트에서 그대로 실행하는 명령.
+- `start`·`url`: 화면을 띄우는 명령과 뜨는 로컬 주소.
+- `mock`: 백엔드 없이 화면을 띄울 때 넣는 가짜 백엔드 스크립트 경로(헤드리스 구동기 단계 파일의 `init`).
+- `smoke`: 기본 조작을 담은 단계 파일 경로.
+- `human`: 이 프로젝트에서 자동으로 확인할 수 없는 것의 종류(architect가 `사람` 행을 고를 때 본다).
+
 ## 2. 조사 (`RESEARCH.md`)
 
 요청이 쓰는 라이브러리·API·플랫폼에 대해 다음을 확인한다.
