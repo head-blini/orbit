@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- 막힘 줄이기(브랜치 `fable/block-fixes`, 0.1.13 첫 실제 작업 `20261126-roadmap-root-cache`에서 나온 것): 배운 것 기록(`docs/solutions/<주제>.md`)을 범위 잠금이 막던 것을 열었다(하네스가 시키는 일을 하네스가 막았다). 하네스를 개발하는 저장소에서는 저장소 경로의 스크립트를 쓰라고 router에 적었다(앱 번들 경로는 저장소 훅이 막는다). plan-checker에 여러 낱말 검색은 Grep 도구라고 적었다. 비용 스크립트의 막힘 수는 거부된 호출만 센다(그 문구가 든 기록 파일을 읽은 것까지 세고 있었다).
 - git 쪽 강제와 코드 지도(브랜치 `fable/git-guard`, 하네스 run 없이 사용자 지시로 직접 수정):
   - **git 쪽 강제**: `node harness/scripts/git-guard.mjs install`을 사람이 자기 터미널에서 한 번 실행하면 reference-transaction 훅이 깔린다. Claude Code가 실행한 명령(`CLAUDECODE`가 있는 명령)이 main/master를 바꾸려 하면 참조가 바뀌기 직전에 체크포인트(`gate.mjs ref`)가 본다: 현재 run이 통과했고 들어오는 커밋이 검토한 커밋일 때만 받는다. 실제 git으로 확인: 직접 커밋·`update-ref`·`branch -f`·`push . feat:main`·검토 안 된 머지가 모두 거부되고 검토한 커밋의 머지와 사람의 명령은 통과한다. 훅을 끄거나 비껴가는 모양(`CLAUDECODE`·`hooksPath`·`env -i`·`.git/hooks` 쓰기·설치·제거 명령)은 셸에서 막는다.
   - **코드 지도**: `harness/scripts/codemap.mjs --write`가 파일마다 줄 수·머리 주석 한 줄·내보내는 이름을 `.orbit/CODEMAP.md`로 만든다(모델을 쓰지 않는다). Lead가 run을 시작할 때 실행하고 architect가 먼저 읽는다.

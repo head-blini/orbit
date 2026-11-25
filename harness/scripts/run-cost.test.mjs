@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { summarize, slugOf, safeRole, weighted, collect, report } from './run-cost.mjs';
 
 const asst = (id, usage, branch) => ({ type: 'assistant', gitBranch: branch, message: { id, usage } });
-const result = (text) => ({ type: 'user', message: { content: [{ type: 'tool_result', content: text }] } });
+const result = (text, is_error = true) => ({ type: 'user', message: { content: [{ type: 'tool_result', content: text, is_error }] } });
 
 test('slugOf: 영숫자 밖의 글자는 모두 -', () => {
   assert.equal(slugOf('/Users/a b/my.proj'), '-Users-a-b-my-proj');
@@ -49,6 +49,10 @@ test('summarize: 모르는 모양의 줄에 죽지 않는다', () => {
   assert.equal(s.turns, 1);
   assert.equal(s.in, 0);
   assert.equal(s.out, 3);
+});
+
+test('summarize: 거부된 호출만 막힘으로 센다(그 문구가 든 파일을 읽은 결과는 세지 않는다)', () => {
+  assert.equal(summarize([result('기록: [orbit gate] Lead는 …', false), result('PreToolUse:Bash hook error: [orbit gate] 막힘')]).blocked, 1);
 });
 
 test('summarize: 긴 도구 결과 속의 [orbit gate]는 막힘으로 세지 않는다', () => {
