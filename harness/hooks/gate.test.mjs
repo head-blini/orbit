@@ -1284,3 +1284,27 @@ test('scope-lock 17: NotebookEdit는 notebook_path로 잠금 대조', () => {
   assert.equal(decide(nb('nb/a.ipynb'), root), null);
   assert.match(decide(nb('nb/b.ipynb'), root) ?? '', /nb\/b\.ipynb.*계획\(PLAN\.md\) 파일 목록 밖/);
 });
+
+// harness-perf: S13 읽기 형태에 해시·비교·세기 명령 추가(검증 증거 수집이 막히던 것)
+test('S13: 관문 파일 이름이 든 shasum·cmp·diff·wc·head·tail·ls 한 줄은 허용, 파이프·리다이렉션·쓰기는 차단', () => {
+  const root = gitProject('orbit/r1', 'quick');
+  for (const c of ['shasum harness/hooks/gate.mjs', 'shasum -a 256 harness/hooks/gate.mjs', 'cmp kit/gate.mjs harness/hooks/gate.mjs', 'diff -r kit/hooks harness/hooks/gate.mjs', 'wc -l harness/hooks/hooks.json', 'head -5 harness/hooks/gate.mjs', 'tail -3 harness/hooks/gate.mjs', 'ls -la harness/hooks/gate.mjs'])
+    assert.equal(exitOf(root, c, 'orbit:qa'), 0, c);
+  for (const c of ['shasum harness/hooks/gate.mjs | head -1', 'diff a harness/hooks/gate.mjs > x', 'wc -l harness/hooks/gate.mjs && rm x', 'cp x harness/hooks/gate.mjs', 'shasum $(cat harness/hooks/gate.mjs)', 'tee harness/hooks/gate.mjs'])
+    assert.equal(exitOf(root, c, 'orbit:qa'), 2, c);
+  assert.match(reasonOf(root, 'cp x harness/hooks/gate.mjs', 'orbit:engineer'), /Read·Grep 도구/);
+});
+
+// harness-perf: Lead가 run 비용 집계 스크립트를 직접 실행(읽기 전용, 고정 경로·고정 인자)
+test('Lead는 run 비용 스크립트를 고정 경로·고정 인자로만 실행할 수 있다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orbit-gate-'));
+  const lead = (c) => decide({ ...bash(c), cwd: root }, root);
+  const repo = `${root}/harness/scripts/run-cost.mjs`;
+  const plugin = fileURLToPath(new URL('../scripts/run-cost.mjs', import.meta.url)).replaceAll('\\', '/');
+  for (const c of [`node ${repo}`, `node "${repo}" --run r1`, `node ${repo} --run 20261125-x.y --json`, `node ${repo} --all`, `node ${plugin} --all --json`])
+    assert.equal(lead(c), null, c);
+  for (const c of [`node ${repo} --project /tmp/x`, `node ${repo} --run`, `node ${repo} --run a b`, `node ${repo}; rm x`, `node ${repo} --all | head`, `node ${repo} > x`, `node ${root}/.orbit/run-cost.mjs`, `node ${root}/harness/scripts/other.mjs`, `node /tmp/other/harness/scripts/run-cost.mjs`, `node --inspect ${repo}`, `node ${repo} --run $(id)`])
+    assert.match(lead(c) ?? '', /Lead/, c);
+  const sub = decide({ ...bash(`node ${repo} --all`, 'a1'), agent_type: 'orbit:reviewer-rules', cwd: root }, root);
+  assert.match(sub ?? '', /READ_SHELL/); // 읽기 전용 역할에는 열지 않는다
+});

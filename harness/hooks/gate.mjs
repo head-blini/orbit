@@ -295,11 +295,15 @@ const SELF = pathRx(fileURLToPath(import.meta.url));
 // 허용하는 관문 경로 둘: 이 파일 자신(SELF)과 root의 harness/hooks 사본. 앱 번들 훅과 저장소 훅이 같이 돌 때 각자 상대 경로를 허용해야 check 명령이 둘 다 통과한다.
 // root는 정규화하지 않고 받은 문자열 그대로 쓴다(판정 대상 명령도 정규화하지 않는다).
 const gatePath = (root) => `(?:${SELF}|${pathRx(join(root, 'harness/hooks/gate.mjs'))})`;
+// run 비용 집계 스크립트(읽기 전용: 세션 로그의 숫자만 센다). 관문 경로와 같은 두 곳만 허용하고 인자는 --run <id>·--all·--json만 받는다.
+const costPath = (root) => `(?:${pathRx(join(HERE, '..', 'scripts', 'run-cost.mjs'))}|${pathRx(join(root, 'harness/scripts/run-cost.mjs'))})`;
+const costShell = (root) => new RegExp(String.raw`^[ \t]*node[ \t]+["']?${costPath(root)}["']?(?:[ \t]+(?:--run[ \t]+[\w.-]+|--all|--json))*[ \t]*$`);
 const ARGS = String.raw`[^;&|<>\`$\r\n(]*$`;
 const leadShell = (g) => new RegExp(String.raw`^\s*(node ["']?${g}["']? check\b|git (status|log|diff|show|grep|ls-files|worktree list|switch|merge)\b|git branch(\s+--show-current)?\s*$)` + ARGS);
 const librarianShell = (g) => new RegExp(String.raw`^\s*(node ["']?${g}["']? check\b|git (add|commit|switch|merge|status|log|diff|show|grep|ls-files)\b)` + ARGS);
 // S13: 관문·설정 파일을 가리키는 명령 중 읽기·테스트 실행 형태(리다이렉션·파이프·연결 없음). node --test는 옵션 아닌 경로 인자만.
-const inspectShell = (g) => new RegExp(String.raw`^\s*(git (status|log|diff|show)\b|node --test(\s+[^-\s;&|<>\`$\r\n(][^\s;&|<>\`$\r\n(]*)*\s*$|node ["']?${g}["']? check\b|(grep|cat|Get-Content|Select-String)\b)` + ARGS);
+// shasum·cmp·diff·wc·head·tail·ls는 검증 증거 수집용이다(파일을 쓰지 않는다. 이 사유로 229회 막혔다).
+const inspectShell = (g) => new RegExp(String.raw`^\s*(git (status|log|diff|show)\b|node --test(\s+[^-\s;&|<>\`$\r\n(][^\s;&|<>\`$\r\n(]*)*\s*$|node ["']?${g}["']? check\b|(grep|cat|Get-Content|Select-String|shasum|sha256sum|cmp|diff|wc|head|tail|ls)\b)` + ARGS);
 const READ_SHELL = new RegExp(String.raw`^\s*git (status|log|diff|show|grep|ls-files)\b` + ARGS);
 const PLAN_CHECKER_SHELL = [new RegExp(String.raw`^\s*grep\b` + ARGS), /^\s*claude plugin validate [^\s;&|<>`$\r\n(]+\s*$/]; // 2.8-2
 const WRITE_OPT = /\s(--out|--forc|--disc|--open|-[fCBD]\b)/; // git이 파일을 쓰거나 브랜치를 옮기거나 작업 트리 변경을 버리거나 프로그램을 여는 옵션(줄여 쓴 긴 옵션 포함)
@@ -334,7 +338,7 @@ const readOk = (cmd) => {
     && bare.trim().split(/[ \t]+/).every((t) => !t.startsWith('-') || OPT_TOKEN.test(t));
 };
 const runOk = (cmd) => LEAD_RUN.test(cmd) && !RUN_BAD.test(cmd);
-const leadOk = (cmd, g) => shellSafe(cmd, g) && (shellOk(cmd, [leadShell(g)]) || readOk(cmd) || runOk(cmd)); // shellSafe는 세 형태 모두에 걸린다
+const leadOk = (cmd, g, root) => shellSafe(cmd, g) && (shellOk(cmd, [leadShell(g)]) || readOk(cmd) || runOk(cmd) || costShell(root).test(cmd)); // shellSafe는 세 형태 모두에 걸린다
 
 const branchOf = (cwd) => {
   try {
@@ -567,8 +571,8 @@ export function decide(p, root = ROOT) {
       if (fails.length) return `머지/푸시/배포 차단 — 관문 미통과: ${fails.join('; ')}`;
     }
     const g = gatePath(root);
-    if (isLead && !leadOk(cmd, g))
-      return `Lead는 관문 확인(node ${fileURLToPath(import.meta.url)} check … 또는 node ${join(root, 'harness/hooks/gate.mjs')} check …)과 git status/log/diff/show/grep/ls-files/branch(목록·--show-current만)/switch/merge, 읽기(ls/cat/head/tail/wc/pwd/grep/find), 옵션 없는 빌드·테스트(npm/pnpm/yarn test·run build·lint, cargo test/build/check, pytest, go test, node --test <경로>)만 직접 실행(개행·\\·{} 불가). 나머지는 서브에이전트에게 맡길 것`;
+    if (isLead && !leadOk(cmd, g, root))
+      return `Lead는 관문 확인(node ${fileURLToPath(import.meta.url)} check … 또는 node ${join(root, 'harness/hooks/gate.mjs')} check …)과 git status/log/diff/show/grep/ls-files/branch(목록·--show-current만)/switch/merge, 읽기(ls/cat/head/tail/wc/pwd/grep/find), 옵션 없는 빌드·테스트(npm/pnpm/yarn test·run build·lint, cargo test/build/check, pytest, go test, node --test <경로>), run 비용 보기(node <플러그인>/scripts/run-cost.mjs)만 직접 실행(개행·\\·{} 불가). 나머지는 서브에이전트에게 맡길 것`;
     if (!isLead && !FREE_SHELL.includes(role) && !shellOk(cmd, role === 'librarian' ? [librarianShell(g)] : [READ_SHELL, ...(role === 'plan-checker' ? PLAN_CHECKER_SHELL : [])]))
       return `${p.agent_type ?? '이 에이전트'}의 셸은 ${role === 'librarian' ? '관문 확인과 git add/commit/switch/merge/status/log/diff/show/grep/ls-files만 허용(LIBRARIAN_SHELL)' : `git status/log/diff/show/grep/ls-files만 허용(READ_SHELL${role === 'plan-checker' ? ', grep, claude plugin validate' : ''})`}. 리다이렉션·파이프·다른 명령은 차단`;
     // N4-S·N2-b: 명령 안의 git 호출마다 하위명령 + 인자를 모은다. git이 없는 명령(빌드·테스트)에서는 git을 실행하지 않는다.
@@ -583,7 +587,7 @@ export function decide(p, root = ROOT) {
     // S13: 모든 역할 공통. 문자열 검사라 우회 가능(gate 스킬 참조).
     if (/disableAllHooks|ORBIT_GATE/i.test(cmd)) return '관문을 끄는 설정(disableAllHooks·ORBIT_GATE)은 셸에서 쓸 수 없음';
     if (/gate\.mjs|hooks\.json|\.claude-plugin|\.claude[\\/]+settings|settings\.local\.json/i.test(cmd) && !shellOk(cmd, [inspectShell(g)]))
-      return '관문·설정 파일을 가리키는 셸 명령은 읽기·테스트 실행(git status/log/diff/show, node --test, grep, cat 등)만 허용';
+      return '관문·설정 파일을 가리키는 셸 명령은 읽기·테스트 실행(git status/log/diff/show, node --test, grep, cat, shasum, cmp, diff, wc, head, tail, ls) 한 줄만 허용. 파이프·리다이렉션·연결을 떼고 다시 실행하거나 Read·Grep 도구를 쓸 것';
     return null;
   }
   return null;

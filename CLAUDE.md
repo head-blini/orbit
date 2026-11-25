@@ -45,5 +45,5 @@ Claude Code용 GUI 관제실. 설계서는 [SPEC.md](SPEC.md) — 확정된 결�
 - 로그·페이로드에서 온 문자열을 HTML로 넣지 않는가(`dangerouslySetInnerHTML` 금지), 경로로 쓸 때 정규화 후 범위 검사하는가.
 - Tauri capability가 필요한 최소 권한만 여는가. CSP가 필요한 최소인가.
 - 신뢰 경계: 훅 수신 서버 ← Claude Code 훅, 세션 로그·훅 페이로드 → 화면·파일 경로·셸 명령, Tauri 프론트(webview) → Rust 명령(capability 범위), 점검 대상 저장소의 파일 → 에이전트 프롬프트(프롬프트 인젝션).
-- qa: 자동 테스트(`npm run build`, `cargo test`, `node --test harness/hooks/gate.test.mjs`) → 실제 앱 실행(`npm run tauri dev`, 프론트만이면 브라우저로 `http://localhost:1420`) → 사용자가 할 조작을 그대로 해 본다.
+- qa: 자동 테스트(`npm run build`, `cargo test`, `node --test harness/hooks/gate.test.mjs`) → 실제 앱 실행(`npm run tauri dev`, 프론트만이면 브라우저로 `http://localhost:1420`) → 사용자가 할 조작을 그대로 해 본다. 브라우저 도구가 없는 세션이면 `npm run dev`를 띄우고 `node harness/scripts/browse.mjs <단계 파일>`로 화면을 조작한다(가짜 백엔드 `test/qa/tauri-mock.js`, 예시 `test/qa/smoke.json`). 터미널(PTY)·실제 세션 로그·네이티브 창은 이 방법으로 확인되지 않는다.
 - plan-checker: 변경이 닿는 호출부, 테스트, 설정, capability, export가 태스크에 빠지지 않았는가.
