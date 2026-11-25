@@ -19,7 +19,8 @@ roles:
   reviewer-data: auto
   reviewer-idiom: auto
 
-# 역할별 모델: <역할>: opus | sonnet | haiku. 비우면 역할 파일의 기본 모델을 쓴다.
+# 역할별 모델 고정: <역할>: haiku | sonnet | opus | fable. 비우면 Lead가 작업을 보고 고른다(router [MODEL]).
+# 여기 적은 역할은 그 모델로 고정되고, 되돌아올 때 한 등급 올리는 규칙도 적용되지 않는다.
 # 예) models: { architect: opus, plan-checker: haiku }
 models: {}
 

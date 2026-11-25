@@ -64,8 +64,12 @@ test('collect·report: 메인 세션은 lead, 서브에이전트는 meta의 역�
     writeFileSync(join(dir, 's1', 'subagents', 'agent-a.jsonl'), line(asst('q1', { input_tokens: 20, output_tokens: 2 }, 'orbit/r1')) + line(result('[orbit gate] 막힘')));
     writeFileSync(join(dir, 's1', 'subagents', 'agent-a.meta.json'), JSON.stringify({ agentType: 'orbit:qa' }));
     writeFileSync(join(dir, 's1', 'subagents', 'agent-b.jsonl'), line(asst('z1', { input_tokens: 3, output_tokens: 3 }, 'orbit/r1')));
+    mkdirSync(join(dir, 's1', 'subagents', 'workflows', 'w1'), { recursive: true });
+    writeFileSync(join(dir, 's1', 'subagents', 'workflows', 'w1', 'agent-c.jsonl'), line(asst('e1', { input_tokens: 7, output_tokens: 1 }, 'orbit/r1')));
+    writeFileSync(join(dir, 's1', 'subagents', 'workflows', 'w1', 'agent-c.meta.json'), JSON.stringify({ agentType: 'orbit:engineer' }));
     const roles = await collect(dir, 'orbit/r1');
-    assert.deepEqual([...roles.keys()].sort(), ['(모름)', 'lead', 'qa']);
+    assert.deepEqual([...roles.keys()].sort(), ['(모름)', 'engineer', 'lead', 'qa']);
+    assert.equal(roles.get('engineer').in, 7, '조율 스크립트가 띄운 서브에이전트도 센다');
     assert.equal(roles.get('lead').in, 100);
     assert.equal(roles.get('qa').blocked, 1);
     assert.equal(weighted(roles.get('qa')), 20 + 2 * 5);
