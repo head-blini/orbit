@@ -1308,3 +1308,101 @@ test('Lead는 run 비용 스크립트를 고정 경로·고정 인자로만 실�
   const sub = decide({ ...bash(`node ${repo} --all`, 'a1'), agent_type: 'orbit:reviewer-rules', cwd: root }, root);
   assert.match(sub ?? '', /READ_SHELL/); // 읽기 전용 역할에는 열지 않는다
 });
+
+// ---- gate-holes: SECURITY(20261114-gate-commit-binding)가 남긴 우회 F1~F3 ----
+const WHO = [ENG, 'orbit:qa', 'orbit:security', 'orbit:librarian', undefined]; // undefined = Lead
+const why = (root, command, agent_type) => decide(sh(root, command, agent_type), root); // 훅 프로세스 없이 판정만(역할 × 명령 조합용)
+
+test('F1: git replace·refs/replace·GIT_REPLACE_REF_BASE는 모든 역할·브랜치에서 BLOCK, 목록 보기는 ALLOW', () => {
+  const root = shipProject('orbit/r1', 'full', FULL_PASS); // 관문 통과 + run 브랜치: 출고 판정·N2-b에 걸리지 않는 상태
+  const a = gitIn(root, 'rev-parse', 'HEAD'), b = gitIn(root, 'rev-parse', 'main');
+  const writes = [`replace ${a} ${b}`, `replace -f ${a} ${b}`, `replace -d ${a}`, `replace --delete ${a}`, `replace --graft ${a} ${b}`, `replace --edit ${a}`, 'replace --convert-graft-file',
+    `replace -l ${a} ${b}`, `replace ${a} ${b} -l`, `replace ${a} ${b} --list`, `replace 2>/dev/null ${a} ${b}`]; // 읽기 옵션·리다이렉션을 섞어도 쓰기다
+  for (const who of WHO) for (const c of writes) assert.notEqual(why(root, `${G} ${c}`, who), null, `${who} ${c}`);
+  const forms = [`"${G}" replace ${a} ${b}`, `${G}   replace   ${a}   ${b}`, `${G} -c x=y replace ${a} ${b}`, `${G} --no-pager replace ${a} ${b}`, `${G} status; ${G} replace ${a} ${b}`, `${G} status && ${G} replace -d ${a}`,
+    `GIT_REPLACE_REF_BASE=refs/x/ ${G} merge main`, `export GIT_REPLACE_REF_BASE=refs/x/`, `${G} fetch . orbit/x:refs/replace/${a}`, `${G} update-ref refs/replace/${a} orbit/r1`];
+  for (const who of WHO) for (const c of forms) assert.notEqual(why(root, c, who), null, `${who} ${c}`);
+  for (const who of [ENG, 'orbit:qa']) {
+    assert.equal(exitOf(root, `${G} replace ${a} ${b}`, who), 2, who); // 실제 훅 프로세스: exit 2
+    assert.match(reasonOf(root, `${G} replace ${a} ${b}`, who), /git replace.*모든 역할에서 차단/);
+    assert.match(why(root, `${G} fetch . orbit/x:refs/replace/${a}`, who), /refs\/replace/);
+    assert.match(why(root, `${G} update-ref refs/replace/${a} orbit/r1`, who), /refs\/replace/); // 출고 판정을 통과해도 여기서 막힌다
+    assert.match(why(root, `GIT_REPLACE_REF_BASE=refs/x/ ${G} merge main`, who), /GIT_REPLACE_REF_BASE/);
+    assert.notEqual(decide({ ...sh(root, `$env:git_replace_ref_base='refs/x/'; ${G} merge main`, who), tool_name: 'PowerShell' }, root), null, `${who} PowerShell`);
+    for (const c of [`${G} replace`, `${G} replace -l`, `${G} replace --list`, `${G} replace -l --format=long`, `"${G}" replace -l`, `${G}  replace  -l`, `${G} replace -l 2>/dev/null`, `${G} replace -l | wc -l`, `n=$(${G} replace -l)`])
+      assert.equal(why(root, c, who), null, `${who} ${c}`);
+    assert.equal(exitOf(root, `${G} replace -l`, who), 0, who);
+  }
+  const main = shipProject('main', 'full', FULL_PASS);
+  for (const c of [`replace ${a} ${b}`, `replace -d ${a}`]) assert.equal(exitOf(main, `${G} ${c}`, ENG), 2, `main ${c}`);
+});
+
+test('F2: git symbolic-ref 쓰기(ref 둘·-d·-m)는 모든 역할에서 BLOCK, 읽기는 run 브랜치에서 ALLOW', () => {
+  const root = shipProject('orbit/r1', 'standard'); // 미통과 run: 관문 통과 없이 HEAD만 main으로 옮기던 우회
+  const MAINREF = 'refs/heads/main';
+  const writes = [`symbolic-ref HEAD ${MAINREF}`, `symbolic-ref -m x HEAD ${MAINREF}`, 'symbolic-ref -d HEAD', 'symbolic-ref --delete refs/remotes/origin/HEAD', `symbolic-ref -q HEAD ${MAINREF}`,
+    `symbolic-ref HEAD "${MAINREF}"`, `symbolic-ref {HEAD,${MAINREF}}`, `symbolic-ref HEAD 2>/dev/null ${MAINREF}`, 'symbolic-ref HEAD $B', `symbolic-ref --short HEAD ${MAINREF}`];
+  for (const who of WHO) for (const c of writes) assert.notEqual(why(root, `${G} ${c}`, who), null, `${who} ${c}`);
+  const forms = [`${G} symbolic-ref HEAD ${MAINREF}; ${G} commit -qm x; ${G} symbolic-ref HEAD refs/heads/orbit/r1`, `${G} symbolic-ref HEAD ${MAINREF}; ${G} merge --no-ff orbit/new`, // SECURITY F2 시나리오 그대로
+    `"${G}" symbolic-ref HEAD ${MAINREF}`, `${G}   symbolic-ref   HEAD   ${MAINREF}`, `${G} -c x=y symbolic-ref HEAD ${MAINREF}`, `${G} --no-pager symbolic-ref HEAD ${MAINREF}`, `${G} status && ${G} symbolic-ref HEAD ${MAINREF}`];
+  for (const who of WHO) for (const c of forms) assert.notEqual(why(root, c, who), null, `${who} ${c}`);
+  for (const who of [ENG, 'orbit:qa']) {
+    assert.equal(exitOf(root, forms[0], who), 2, who);
+    assert.match(reasonOf(root, `${G} symbolic-ref HEAD ${MAINREF}`, who), /symbolic-ref 쓰기.*모든 역할에서 차단/);
+    for (const c of [`${G} symbolic-ref HEAD`, `${G} symbolic-ref --short HEAD`, `${G} symbolic-ref -q --short HEAD`, `${G} symbolic-ref refs/remotes/origin/HEAD`, `"${G}" symbolic-ref HEAD`, `${G}  symbolic-ref  --short  HEAD`,
+      `${G} symbolic-ref --short HEAD 2>/dev/null`, `${G} symbolic-ref --short HEAD 2>&1`, `b=$(${G} symbolic-ref --short HEAD)`, `${G} symbolic-ref -q HEAD || echo detached`, `${G} -c x=y symbolic-ref HEAD`])
+      assert.equal(why(root, c, who), null, `${who} ${c}`);
+    assert.equal(exitOf(root, `${G} symbolic-ref --short HEAD`, who), 0, who);
+  }
+  assert.equal(exitOf(shipProject('main', 'standard'), `${G} symbolic-ref HEAD refs/heads/orbit/r1`, ENG), 2); // main 위에서도
+});
+
+test('F3: 읽기 옵션을 뒤에 붙인 git config 쓰기는 모든 역할 BLOCK, 읽기 형태와 정확히 맞는 것만 ALLOW', () => {
+  const root = shipProject('orbit/r1', 'quick');
+  const writes = ['config --global user.name x --list', 'config --global core.fsmonitor x -l', 'config core.hooksPath x --get', 'config core.hooksPath --list', 'config user.name --get', // 첫 위치 인자 뒤의 옵션은 값이다
+    'config -f --list user.name x', 'config --add user.name x --list', 'config --unset user.name --list', 'config --list --unset user.name', 'config --get --add user.name x', 'config --list user.name x',
+    'config --get-foo user.name', 'config "--list" user.name', 'config --global user.name x --list 2>/dev/null', 'config user.name x --get-regexp'];
+  for (const who of WHO) for (const c of writes) assert.notEqual(why(root, `${G} ${c}`, who), null, `${who} ${c}`);
+  const forms = [`"${G}" config --global user.name x --list`, `${G}   config   --global   user.name   x   --list`, `${G} -c x=y config user.name x -l`, `${G} --no-pager config user.name x --list`, `${G} status; ${G} config user.name x -l`];
+  for (const who of WHO) for (const c of forms) assert.notEqual(why(root, c, who), null, `${who} ${c}`);
+  for (const who of [ENG, 'orbit:qa']) {
+    assert.equal(exitOf(root, `${G} config --global user.name x --list`, who), 2, who);
+    assert.match(reasonOf(root, `${G} config --global user.name x -l`, who), /git config 쓰기는 모든 역할에서 차단/);
+    for (const c of ['config --get user.name', 'config --list', 'config -l', 'config -l --global', 'config --global --list', 'config --global -l --show-origin', 'config --list --show-origin --show-scope', 'config --get-all remote.origin.fetch',
+      'config --get-regexp ^remote', 'config --global --get user.email', 'config --get --global user.email', 'config --get user.name 2>/dev/null', 'config --list 2>&1', 'config --list | grep user', 'config -f .gitmodules --list', 'config --file .gitmodules --get-regexp path'])
+      assert.equal(why(root, `${G} ${c}`, who), null, `${who} ${c}`);
+    for (const c of [`"${G}" config --list`, `${G}  config  --get  user.name`, `${G} -c x=y config -l`, `n=$(${G} config --get user.name)`, `${G} config --get user.name || echo none`]) assert.equal(why(root, c, who), null, `${who} ${c}`);
+    for (const c of ['config --get user.name', 'config --list', 'config -l --global']) assert.equal(exitOf(root, `${G} ${c}`, who), 0, `${who} ${c}`);
+  }
+});
+
+// 대문자 GIT: 대소문자를 가리지 않는 파일 시스템에서는 같은 프로그램이다. 소문자 git과 같은 판정을 받아야 한다.
+test('대문자 GIT·Git·GIT.EXE도 git과 똑같이 막는다', () => {
+  const main = gitProject('main', 'quick');
+  const run = gitProject('orbit/r1', 'quick');
+  for (const c of ['GIT push origin main', 'Git push origin main', 'GIT.EXE push origin main', '"GIT" push origin main', 'gIt   push'])
+    for (const role of ['orbit:engineer', 'orbit:qa', undefined]) assert.equal(exitOf(run, c, role), 2, `${c} / ${role}`);
+  assert.equal(exitOf(main, 'Git commit -am x', 'orbit:engineer'), 2);
+  assert.equal(exitOf(main, 'GIT add .', 'orbit:qa'), 2);
+  assert.equal(exitOf(main, 'GIT merge feat', 'orbit:engineer'), 2); // main으로 들어가는 머지
+  assert.equal(exitOf(run, 'GIT merge feat', 'orbit:engineer'), exitOf(run, 'git merge feat', 'orbit:engineer')); // run 브랜치 안의 머지는 소문자와 같은 판정
+  assert.equal(exitOf(run, 'GIT config --global core.hooksPath /tmp/x', 'orbit:engineer'), 2);
+  assert.equal(exitOf(run, 'GIT status', 'orbit:engineer'), 0); // 대조: 읽기는 그대로 된다
+  assert.equal(exitOf(run, 'echo DIGIT 3', 'orbit:engineer'), 0); // 대조: git이 아닌 낱말은 건드리지 않는다
+  assert.equal(exitOf(run, 'cat docs/GIT-NOTES.md', 'orbit:engineer'), 0);
+});
+
+// 조율 스크립트를 읽히려고 앱이 플러그인 폴더를 읽기 폴더로 넘긴다. 프로젝트 밖의 플러그인 폴더는 누구도 쓸 수 없어야 한다.
+test('프로젝트 밖에 있는 플러그인 폴더는 쓸 수 없고, 프로젝트 안의 harness/는 그대로 쓸 수 있다', () => {
+  const plugin = fileURLToPath(new URL('..', import.meta.url)); // 이 테스트가 도는 하네스 폴더
+  const outside = gitProject('orbit/r1', 'quick'); // 플러그인이 프로젝트 밖
+  for (const f of ['agents/engineer.md', 'workflows/run.mjs', 'scripts/run-cost.mjs', 'skills/orbit/router/SKILL.md'])
+    for (const role of ['orbit:engineer', 'orbit:devops', 'orbit:librarian']) {
+      const r = decide(write(outside, join(plugin, f), 'a1', role), outside);
+      assert.match(r ?? '', /플러그인\(하네스\) 폴더/, `${f} / ${role}`);
+    }
+  assert.equal(decide(write(outside, 'src/a.ts', 'a1', 'orbit:engineer'), outside), null); // 대조: 프로젝트 파일
+  const inside = resolvePath(plugin, '..'); // 플러그인이 프로젝트 안(이 저장소 구성)
+  const r = decide(write(inside, join(plugin, 'agents/engineer.md'), 'a1', 'orbit:engineer'), inside);
+  assert.doesNotMatch(r ?? '', /플러그인\(하네스\) 폴더/);
+});
