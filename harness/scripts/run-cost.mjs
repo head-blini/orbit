@@ -56,6 +56,20 @@ export function summarize(lines, branch = null) {
   return { ...tot, turns: msgs.size, blocked, ctxMedian: ctx.length ? ctx[Math.floor(ctx.length / 2)] : 0, ctxMax: ctx.length ? ctx[ctx.length - 1] : 0 };
 }
 
+// 폴더 아래의 파일 전부(깊이 4까지. 링크는 따라가지 않는다)
+function walk(dir, depth = 0) {
+  const out = [];
+  let entries = [];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {}
+  for (const e of entries) {
+    if (e.isFile()) out.push(join(dir, e.name));
+    else if (e.isDirectory() && depth < 4) out.push(...walk(join(dir, e.name), depth + 1));
+  }
+  return out;
+}
+
 async function readLines(file) {
   const out = [];
   const rl = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
@@ -83,12 +97,13 @@ export async function collect(logDir, branch) {
     add('lead', summarize(await readLines(join(logDir, f)), branch));
     const sub = join(logDir, f.slice(0, -6), 'subagents');
     if (!existsSync(sub)) continue;
-    for (const a of readdirSync(sub).filter((x) => x.endsWith('.jsonl'))) {
+    // 직접 부른 서브에이전트는 subagents/ 바로 아래, 조율 스크립트(Workflow)가 띄운 것은 그 아래 폴더에 있다
+    for (const a of walk(sub).filter((x) => x.endsWith('.jsonl'))) {
       let type;
       try {
-        type = JSON.parse(readFileSync(join(sub, a.slice(0, -6) + '.meta.json'), 'utf8')).agentType;
+        type = JSON.parse(readFileSync(a.slice(0, -6) + '.meta.json', 'utf8')).agentType;
       } catch {}
-      add(safeRole(type).replace(/^orbit:/, ''), summarize(await readLines(join(sub, a)), branch));
+      add(safeRole(type).replace(/^orbit:/, ''), summarize(await readLines(a), branch));
     }
   }
   return roles;

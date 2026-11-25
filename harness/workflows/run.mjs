@@ -213,9 +213,9 @@ if (PHASES.includes('verify')) {
   let attempt = 0
   for (;;) {
     const [qa, sec] = await parallel([
-      () => agent(handoff('qa', null, qaGoal, [`${D}/PLAN.md`], `${D}/VERIFY.md`, 'VERIFY.md가 형식대로 쓰였고 마지막 줄이 VERDICT: PASS 또는 VERDICT: FAIL이다.'), opts('qa', attempt ? `qa 재검증 ${attempt}` : 'qa', '검증', QA_SCHEMA, { attempt })),
+      () => agent(handoff('qa', null, qaGoal, [`${D}/PLAN.md`], `${D}/VERIFY.md`, 'VERIFY.md 파일을 형식대로 썼고 그 파일의 마지막 줄이 `VERDICT: PASS` 또는 `VERDICT: FAIL`이다(구조화 출력과 별개로 파일에 그 줄을 써야 체크포인트가 읽는다).'), opts('qa', attempt ? `qa 재검증 ${attempt}` : 'qa', '검증', QA_SCHEMA, { attempt })),
       ...(A.security
-        ? [() => agent(handoff('security', null, 'run 브랜치의 변경을 점검한다.', [`${D}/PLAN.md`], `${D}/SECURITY.md`, 'SECURITY.md 마지막 줄이 VERDICT: PASS 또는 VERDICT: FAIL이다.'), opts('security', attempt ? `security 재점검 ${attempt}` : 'security', '검증', SEC_SCHEMA, { attempt }))]
+        ? [() => agent(handoff('security', null, 'run 브랜치의 변경을 점검한다.', [`${D}/PLAN.md`], `${D}/SECURITY.md`, 'SECURITY.md 파일의 마지막 줄이 `VERDICT: PASS` 또는 `VERDICT: FAIL`이다(구조화 출력과 별개로 파일에 그 줄을 써야 체크포인트가 읽는다).'), opts('security', attempt ? `security 재점검 ${attempt}` : 'security', '검증', SEC_SCHEMA, { attempt }))]
         : []),
     ])
     out.verify = qa ? { verdict: qa.verdict, commit: qa.commit ?? '', pass: qa.pass, fail: qa.fail, unverified: qa.unverified, human: qa.human, failed: qa.failed ?? [] } : null

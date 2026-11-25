@@ -91,7 +91,7 @@ while (!stopped) {
   phase('계획 검사')
   const ask = (extra) =>
     agent(
-      handoff('plan-checker', `PLAN.md가 목표를 실제로 달성하는지 검사한다.${extra}`, [`${D}/PLAN.md`, ...read], `${D}/PLAN_CHECK.md`, 'PLAN_CHECK.md 마지막 줄이 VERDICT: PASS 또는 VERDICT: FAIL이다.'),
+      handoff('plan-checker', `PLAN.md가 목표를 실제로 달성하는지 검사한다.${extra}`, [`${D}/PLAN.md`, ...read], `${D}/PLAN_CHECK.md`, 'PLAN_CHECK.md 파일의 마지막 줄이 `VERDICT: PASS` 또는 `VERDICT: FAIL`이다(구조화 출력과 별개로 파일에 그 줄을 써야 체크포인트가 읽는다).'),
       { agentType: 'orbit:plan-checker', label: `plan-checker ${loops + 1}`, phase: '계획 검사', model: pick('plan-checker', loops), schema: CHECK_SCHEMA },
     )
   check = await ask('')

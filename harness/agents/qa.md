@@ -44,4 +44,4 @@ VERIFY.md 형식 — 기준마다(완료 기준 표가 있으면 행 id 순서�
 
 VERIFY.md에 검증한 커밋을 `COMMIT: <40자리 hex>` 한 줄로 적는다. 값은 작업 트리가 깨끗한 상태(`git status --porcelain --untracked-files=no` 출력 없음)의 `git rev-parse HEAD`다. 검증 중 커밋이 바뀌면 다시 검증하고 줄을 고친다. 줄이 없거나 출고 대상과 다르면 출고가 막힌다.
 
-최종 메시지는 30줄 이내로 쓴다. 마지막 줄: 전부 통과면 `VERDICT: PASS`, 아니면 `VERDICT: FAIL`.
+최종 메시지는 30줄 이내로 쓴다. 마지막 줄: 전부 통과면 `VERDICT: PASS`, 아니면 `VERDICT: FAIL`. **VERIFY.md 파일의 마지막 줄도 같은 `VERDICT:` 줄로 끝낸다.** 체크포인트는 파일의 그 줄을 읽는다. 판정을 구조화 출력으로 돌려줘도 파일의 줄은 따로 써야 한다.

@@ -147,6 +147,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - 돌아오면: `review.text`를 고치지 않고 그대로 `RUN_DIR/REVIEW.md`에 Write하고, STATE(`stage`, `loops`, `tasks`)를 갱신하고, `check review`·`check verify`(full은 `check security`)를 실행한다. 스크립트가 돌려준 판정은 참고이고 판정의 근거는 `check` 출력이다. 둘이 다르면 `check`를 따르고 그 역할을 다시 부른다.
   - `stopped`가 있으면 그 사유를 사용자에게 보고한다(한도 도달, 구현 실패, 미검증만 남음, 응답 없음). 한도를 넘겨 다시 돌리지 않는다.
   - 스크립트가 도는 동안 STATE의 `stage`는 바뀌지 않는다(끝난 뒤 Lead가 쓴다). 화면의 단계 줄은 그동안 멈춰 보이고 도는 에이전트 목록은 그대로 보인다.
+  - Workflow는 작업 폴더나 읽기 폴더로 추가된 곳의 스크립트만 받는다. 오르빗 앱은 플러그인 폴더를 읽기 폴더로 넘긴다(쓰기는 체크포인트가 막는다). "scriptPath must be …" 오류가 나면 그 파일을 Read해 내용을 `script` 입력으로 통째 넘긴다. Read도 안 되면 아래 방식으로 한다.
   - Workflow 도구가 없거나 스크립트가 시작되지 않으면 아래 방식(역할을 직접 호출)으로 한다. 직행·시험판·디자인 루프·librarian 마무리는 직접 호출한다.
 - 호출 프롬프트는 `handoff` 스킬의 형식만 쓴다. 대화 내용을 요약해 넘기지 않는다. 산출물 경로를 넘긴다.
 - 각 역할은 새 컨텍스트의 서브에이전트다. 같은 역할을 다시 부를 때도 새로 부른다.
@@ -184,5 +185,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 ## 8. 끝내기
 
 `check ship`은 VERIFY(full은 SECURITY도)의 COMMIT과 run 브랜치 해시를 대조한다. librarian의 기록 커밋은 `CHANGELOG*`·`docs/**`만 바꾼다. librarian의 마무리(COMMIT 뒤)에서는 ROADMAP.md를 고치지 않는다. 빠졌으면 보고만 한다. 키트 run은 사람의 적용 커밋 뒤에 qa·security가 COMMIT을 적는다. `check ship`이 전부 PASS면 librarian을 불러(GOAL에 Lead가 방금 실행해 PASS를 본 `check ship` 명령을 `$`·변수 없는 절대 경로 그대로 적는다. 그 경로는 체크포인트 막힘 메시지에도 적혀 있다. librarian 셸은 이 형태만 허용된다) main 머지·문서·배운 것 기록을 맡긴다(quick 트랙은 librarian 없이 사용자에게 머지 여부를 묻는다). quick 트랙의 배운 것 기록: DEBUG.md가 있거나 qa FAIL·되돌림이 있었으면, `check ship` 전에 engineer를 불러 handoff WRITE를 `docs/solutions/<주제>.md` 하나로 하고 librarian 형식(같은 주제면 덧붙임)으로 쓰게 한다. 토큰·비밀값·개인 경로는 지운다. 그다음 그 파일만 커밋한다. 문서만 바뀐 quick은 VERIFY·COMMIT 없이 Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 `stage: "done"`으로 쓴다(ff·squash 머지는 기준점이 없어 done이 막힌다). 배포가 포함되면 `deploy` 승인 뒤에만 진행한다. 사용자에게는 결과, 증거 위치(VERIFY.md), 남은 위험을 세 줄 안으로 보고한다. push는 사용자가 요청했을 때만.
+
+**[TUNE]** 사용자가 하네스 점검을 요청하거나 지난 점검 뒤 run이 10개 쌓였으면 `orbit:tune` 스킬대로 제안을 만든다(스스로 적용하지 않는다).
 
 **[COST] 숫자로 닫는다.** run을 done으로 닫기 전에 Lead가 `node <플러그인 루트>/scripts/run-cost.mjs --run <run-id>`를 저장소 루트에서 한 번 실행하고(플러그인 루트는 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 것. 인자는 `--run <id>`·`--all`·`--json`만 통과한다), 출력의 합계·Lead·막힘 세 줄을 `RUN_DIR/COST.md`에 Write한다. 끝 보고에 합계 한 줄을 넣는다. 막힘이 10회 이상이거나, Lead 비중이 40% 이상이거나, 되돌림이 한도에 닿았으면 `.orbit/HARNESS_ISSUES.md`에 무엇이 튀었는지와 run-id를 한 줄 남긴다(하네스를 직접 고치지 않는다). 이 스크립트는 세션 로그에서 숫자(토큰·역할·횟수)만 세고 본문은 출력하지 않는다. 값은 추정이다.
