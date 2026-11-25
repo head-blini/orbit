@@ -1391,3 +1391,18 @@ test('대문자 GIT·Git·GIT.EXE도 git과 똑같이 막는다', () => {
   assert.equal(exitOf(run, 'echo DIGIT 3', 'orbit:engineer'), 0); // 대조: git이 아닌 낱말은 건드리지 않는다
   assert.equal(exitOf(run, 'cat docs/GIT-NOTES.md', 'orbit:engineer'), 0);
 });
+
+// 조율 스크립트를 읽히려고 앱이 플러그인 폴더를 읽기 폴더로 넘긴다. 프로젝트 밖의 플러그인 폴더는 누구도 쓸 수 없어야 한다.
+test('프로젝트 밖에 있는 플러그인 폴더는 쓸 수 없고, 프로젝트 안의 harness/는 그대로 쓸 수 있다', () => {
+  const plugin = fileURLToPath(new URL('..', import.meta.url)); // 이 테스트가 도는 하네스 폴더
+  const outside = gitProject('orbit/r1', 'quick'); // 플러그인이 프로젝트 밖
+  for (const f of ['agents/engineer.md', 'workflows/run.mjs', 'scripts/run-cost.mjs', 'skills/orbit/router/SKILL.md'])
+    for (const role of ['orbit:engineer', 'orbit:devops', 'orbit:librarian']) {
+      const r = decide(write(outside, join(plugin, f), 'a1', role), outside);
+      assert.match(r ?? '', /플러그인\(하네스\) 폴더/, `${f} / ${role}`);
+    }
+  assert.equal(decide(write(outside, 'src/a.ts', 'a1', 'orbit:engineer'), outside), null); // 대조: 프로젝트 파일
+  const inside = resolvePath(plugin, '..'); // 플러그인이 프로젝트 안(이 저장소 구성)
+  const r = decide(write(inside, join(plugin, 'agents/engineer.md'), 'a1', 'orbit:engineer'), inside);
+  assert.doesNotMatch(r ?? '', /플러그인\(하네스\) 폴더/);
+});

@@ -508,6 +508,9 @@ export function decide(p, root = ROOT) {
       inside(canon(HERE).path, file)
     )
       return '관문 훅·플러그인 매니페스트·settings.json·.claude.json·.git/ 전체·사용자 git 설정(.gitconfig, ~/.config/git)은 에이전트가 수정할 수 없음 (사람이 Claude 밖에서 고친다)';
+    // 플러그인이 프로젝트 밖에 있으면(앱 번들·캐시) 그 폴더 전체를 쓸 수 없다. 앱이 조율 스크립트를 읽히려고 그 폴더를 읽기 폴더로 넘기므로(--add-dir) 편집 권한까지 열리지 않게 한다.
+    const plugin = canon(resolve(HERE, '..')).path;
+    if (!inside(croot, plugin) && inside(plugin, file)) return '플러그인(하네스) 폴더는 에이전트가 수정할 수 없음 (앱에 든 하네스는 앱을 다시 빌드해 바꾼다)';
     const mem = join(canon(homedir()).path, '.claude', 'projects');
     if (inside(mem, file) && /^[^\\/]+[\\/]memory[\\/]/i.test(relative(mem, file))) {
       // Claude Code 자동 메모리: Lead가 현재 프로젝트 폴더에 쓸 때만. 슬러그가 안 맞으면(비ASCII, 200자 초과, worktree 등) 닫힌다.
