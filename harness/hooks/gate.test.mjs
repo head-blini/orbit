@@ -996,12 +996,23 @@ test('T2 기준5: quick·VERIFY 없음·문서만 바뀐 run은 Lead·librarian 
   assert.match(after.stdout, /PASS docs-only/);
 });
 
-test('T2 기준6: 코드·에이전트 지시 문서가 섞였거나 이름 바꾸기·빈 diff·standard·full은 기존 사유로 막힌다', () => {
+test('T2 기준6: 코드·제외 경로가 섞였거나 이름 바꾸기·빈 diff·standard·full은 기존 사유로 막힌다', () => {
   const mixed = [
     [{ ...DOCS, 'src/a.ts': 'x' }, {}],
-    [{ ...DOCS, 'harness/agents/qa.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/hooks/x.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/.claude-plugin/plugin.json': 'x' }, {}],
+    [{ ...DOCS, 'harness/.claude-plugin/x.md': 'x' }, {}],
+    [{ ...DOCS, '.claude-plugin/x.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/agents/x.json': 'x' }, {}],
     [{ ...DOCS, 'CLAUDE.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/CLAUDE.md': 'x' }, {}],
     [{ ...DOCS, '.claude/agents/x.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/.claude/x.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/skills/vendor/x/SKILL.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/skills/Vendor/x/SKILL.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/commands/x.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/docs/x.md': 'x' }, {}],
+    [{ ...DOCS, 'harness/skills/orbit/x/docs/run.sh': 'x' }, {}],
     [{ 'docs/a.md': 'x', 'src/a.ts': null }, { 'src/a.ts': 'x' }], // src → docs 이름 바꾸기
   ];
   for (const [files, base] of mixed) {
@@ -1024,6 +1035,15 @@ test('T2 기준6: 코드·에이전트 지시 문서가 섞였거나 이름 바�
     assert.equal(spawnGate(['check', 'ship'], { root }).status, 1, track);
     assert.match(decide(wr(root, STATE_FILE, undefined, { content: `{"track":"${track}","stage":"done"}` }), root) ?? '', /done/, track); // stateFailure의 quick 조건
   }
+});
+
+test('T2 기준6b: harness의 agents·skills 문서(.md)만 바뀐 quick run은 Lead·librarian 머지, check ship, stage done이 열린다', () => {
+  const root = docProject('quick', { ...DOCS, 'harness/agents/qa.md': 'x', 'harness/skills/orbit/x/SKILL.md': 'x' });
+  for (const who of [undefined, 'orbit:librarian']) assert.equal(exitOf(root, MERGE, who), 0, String(who));
+  assert.equal(decide(wr(root, STATE_FILE, undefined, DONE), root), null);
+  const c = spawnGate(['check', 'ship'], { root });
+  assert.equal(c.status, 0, c.stdout);
+  assert.match(c.stdout, /PASS docs-only/);
 });
 
 test('T2 기준7: 문서 전용이어도 push·다른 run·남의 ref가 섞인 머지는 막힌다', () => {
