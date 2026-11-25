@@ -1,5 +1,7 @@
+use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 pub const FILE: &str = "ROADMAP.md";
 pub const MAX_BYTES: u64 = 256 * 1024;
@@ -7,6 +9,8 @@ pub const MAX_ENTRIES: usize = 500;
 pub const MAX_LINE: usize = 2000; // 바이트
 /// cwd에서 위로 올라가 저장소 최상위를 찾는 최대 단계 수
 const MAX_UP: usize = 32;
+/// 기억할 최상위 개수 상한. 가득 차면 비운다.
+const MAX_CACHE: usize = 64;
 
 #[derive(serde::Serialize, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -177,15 +181,54 @@ fn find(cwd: &Path, home: Option<&Path>) -> Result<PathBuf, Roadmap> {
         return Err(Roadmap::Missing);
     }
     let home = home.and_then(|h| h.canonicalize().ok());
+    // 기억한 최상위가 아직 유효하면 상위 탐색을 건너뛴다. 어긋나면 지우고 전체 순회로 폴백한다.
+    if let Some(root) = roots_get(&start) {
+        if home.as_deref() != Some(root.as_path()) && start.starts_with(&root) && is_git(&root) {
+            return locate(&root);
+        }
+        roots_drop(&start);
+    }
     for p in start.ancestors().take(MAX_UP + 1) {
         if home.as_deref() == Some(p) || p.parent().is_none() {
             break;
         }
-        if std::fs::symlink_metadata(p.join(".git")).is_ok_and(|m| !m.file_type().is_symlink() && (m.is_dir() || m.is_file())) {
+        if is_git(p) {
+            roots_put(start.clone(), p.to_path_buf());
             return locate(p);
         }
     }
     Err(Roadmap::Missing)
+}
+
+/// dir/.git이 링크 아닌 폴더·파일인가.
+fn is_git(dir: &Path) -> bool {
+    std::fs::symlink_metadata(dir.join(".git")).is_ok_and(|m| !m.file_type().is_symlink() && (m.is_dir() || m.is_file()))
+}
+
+/// 시작 폴더별로 찾은 저장소 최상위. lock을 잡은 채 파일 시스템을 부르지 않는다.
+static ROOTS: Mutex<Option<HashMap<PathBuf, PathBuf>>> = Mutex::new(None);
+
+fn roots_get(start: &Path) -> Option<PathBuf> {
+    ROOTS.lock().unwrap_or_else(|e| e.into_inner()).as_ref()?.get(start).cloned()
+}
+
+fn roots_drop(start: &Path) {
+    if let Some(m) = ROOTS.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        m.remove(start);
+    }
+}
+
+fn roots_put(start: PathBuf, root: PathBuf) {
+    let mut g = ROOTS.lock().unwrap_or_else(|e| e.into_inner());
+    put_bounded(g.get_or_insert_with(HashMap::new), start, root);
+}
+
+/// 상한에 닿으면 비우고 넣는다.
+fn put_bounded(m: &mut HashMap<PathBuf, PathBuf>, start: PathBuf, root: PathBuf) {
+    if m.len() >= MAX_CACHE && !m.contains_key(&start) {
+        m.clear();
+    }
+    m.insert(start, root);
 }
 
 /// 로컬 절대 경로 모양인가. 파일 시스템을 건드리지 않는다.
@@ -443,6 +486,64 @@ mod tests {
             "## 1단계: 관찰\n- [x] 로그 읽기\n- [x] 훅 받기\n## 2단계: 화면\n- [ ] 그래프\n- [ ] 액정\n{}\n",
             long_item()
         )
+    }
+
+    fn cached(start: &Path) -> Option<PathBuf> {
+        roots_get(start)
+    }
+
+    fn repo() -> (PathBuf, PathBuf) {
+        let root = tmp().canonicalize().unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        std::fs::write(root.join(FILE), "- [ ] a\n").unwrap();
+        let sub = root.join("a").join("b");
+        std::fs::create_dir_all(&sub).unwrap();
+        (root, sub)
+    }
+
+    #[test]
+    fn root_cache_skips_walk_on_second_call() {
+        let (root, sub) = repo();
+        assert_eq!(find(&sub, None).unwrap(), root.join(FILE));
+        assert_eq!(cached(&sub), Some(root.clone()));
+        // 탐색을 했다면 여기서 멈췄을 가짜 .git
+        std::fs::create_dir_all(root.join("a").join(".git")).unwrap();
+        assert_eq!(find(&sub, None).unwrap(), root.join(FILE));
+    }
+
+    #[test]
+    fn root_cache_drops_stale_entries() {
+        let (root, sub) = repo();
+        find(&sub, None).unwrap();
+        std::fs::remove_dir_all(root.join(".git")).unwrap();
+        assert!(matches!(find(&sub, None), Err(Roadmap::Missing)));
+        assert_eq!(cached(&sub), None);
+        std::fs::remove_dir_all(&root).unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        std::fs::write(root.join(FILE), "- [ ] a\n").unwrap();
+        std::fs::create_dir_all(&sub).unwrap();
+        assert_eq!(find(&sub, None).unwrap(), root.join(FILE));
+    }
+
+    #[test]
+    fn root_cache_does_not_remember_missing() {
+        let root = tmp().canonicalize().unwrap();
+        let sub = root.join("a");
+        std::fs::create_dir_all(&sub).unwrap();
+        assert!(matches!(find(&sub, None), Err(Roadmap::Missing)));
+        assert_eq!(cached(&sub), None);
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        std::fs::write(root.join(FILE), "- [ ] a\n").unwrap();
+        assert_eq!(find(&sub, None).unwrap(), root.join(FILE));
+    }
+
+    #[test]
+    fn root_cache_is_bounded() {
+        let mut m = HashMap::new();
+        for i in 0..MAX_CACHE + 5 {
+            put_bounded(&mut m, PathBuf::from(format!("/orbit-cache-bound/{i}")), PathBuf::from("/r"));
+        }
+        assert!(!m.is_empty() && m.len() <= MAX_CACHE);
     }
 
     #[test]
