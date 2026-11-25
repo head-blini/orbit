@@ -1428,3 +1428,10 @@ test('Lead는 코드 지도 스크립트를 고정 경로로, 인자 없이 또�
   for (const c of [`node ${repo} --write x`, `node ${repo} --out /tmp/x`, `node ${repo} --write; rm x`, `node ${root}/.orbit/codemap.mjs --write`, `node ${repo} --all`])
     assert.match(lead(c) ?? '', /Lead/, c);
 });
+
+test('scope-lock: 배운 것 기록(docs/solutions/<주제>.md)은 계획에 없어도 쓸 수 있고, 그 밖의 docs는 그대로 잠긴다', () => {
+  const root = LOCKED('`src/a.ts`');
+  for (const who of ['orbit:engineer', 'orbit:debugger']) assert.equal(decide(lockWr(root, 'docs/solutions/rust-global-cache-tests.md', who), root), null, who);
+  for (const f of ['docs/solutions/x.js', 'docs/solutions/sub/x.md', 'docs/other.md', 'docs/solutions/../../src/b.ts', 'src/b.ts'])
+    assert.match(decide(lockWr(root, f, 'orbit:engineer'), root) ?? '', /계획\(PLAN\.md\) 파일 목록 밖/, f);
+});

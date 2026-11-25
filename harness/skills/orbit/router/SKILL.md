@@ -83,6 +83,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 1. run-id: `YYYYMMDD-짧은-슬러그` (영문 소문자·숫자·하이픈).
 2. `.orbit/runs/<run-id>/STATE.json` 작성, `.orbit/current`에 run-id 한 줄.
+   - 스크립트 경로: 이 저장소 안에 `harness/scripts/`가 있으면(하네스를 개발하는 저장소) 플러그인 루트 대신 그 저장소 경로(`<저장소 루트>/harness/scripts/…`)로 실행한다. 저장소 훅은 저장소 경로만 받는다. 아래 codemap·run-cost 모두 같다.
    - 코드 지도를 새로 만든다: `node <플러그인 루트>/scripts/codemap.mjs --write`(저장소 루트에서. `.orbit/CODEMAP.md`가 생긴다. architect가 먼저 읽는다). 직행은 건너뛴다.
 3. `git switch -c orbit/<run-id>` — 모든 작업은 이 run 브랜치에서 한다. main은 관문 통과 후에만.
 

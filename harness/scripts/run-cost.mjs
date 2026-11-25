@@ -42,7 +42,7 @@ export function summarize(lines, branch = null) {
       for (const c of m.content) {
         if (c?.type !== 'tool_result') continue;
         const s = textOf(c.content);
-        if (s.length < 4000 && s.includes('[orbit gate]')) blocked++;
+        if (c.is_error === true && s.length < 4000 && s.includes('[orbit gate]')) blocked++; // 거부된 호출만(그 문구가 든 파일을 읽은 결과는 아니다)
       }
     }
   }

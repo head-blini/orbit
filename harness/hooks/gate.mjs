@@ -148,6 +148,8 @@ function scopeFailure(root, croot, raw, resolved, file, role, wt) {
   const bases = [resolve(root), croot].map((r) => (wt ? join(r, '.orbit/wt', wt) : r));
   const rels = bases.filter((b) => inside(b, resolved)).map((b) => posixRel(b, resolved)); // 글자 대조용: 대소문자까지 그대로
   const real = bases[1]; // croot 기반이라 이미 정규화돼 있다
+  // 배운 것 기록(docs/solutions/<주제>.md)은 주제 이름을 계획 때 알 수 없어 파일 칸에 못 적는다. 하네스가 시키는 일을 하네스가 막지 않게 늘 연다(바로 아래 한 단계, .md만).
+  if (inside(real, file) && /^docs\/solutions\/[^/]+\.md$/.test(posixRel(real, file))) return null;
   const ok = inside(real, file) && items.some((item) => { // 앞의 검사: 심볼릭 링크로 범위 밖을 가리키는 경로는 전부 거부
     if (BAD_ITEM.test(item)) return false;
     const norm = posix.normalize(item);
