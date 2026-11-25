@@ -110,6 +110,8 @@ export const waitText = (w: WaitReason | null | undefined): string => {
   return "답을 기다리는 중";
 };
 
+// 이 크기를 넘으면 세션이 길어진 것이다: Lead는 턴마다 쌓인 대화를 다시 읽으므로 다음 작업은 새 세션이 싸고 정확하다(하네스 router [FRESH])
+export const LONG_CTX = 200_000;
 export const ctxShort = (n: number): string =>
   n < 1000 ? `${n}` : n < 999_500 ? `${Math.round(n / 1000)}k` : `${(n / 1e6).toFixed(1)}M`;
 
@@ -154,10 +156,11 @@ export const liveRow = (
   }
   const n = s?.ctx_tokens;
   const ok = v.phase === "running" && typeof n === "number" && Number.isFinite(n) && n >= 0;
+  const long = ok && n >= LONG_CTX;
   return {
-    ctx: ok ? ctxShort(n) : null,
-    ctxSr: ok ? `, 컨텍스트 ${n.toLocaleString("ko-KR")} 토큰` : "",
-    sym, status, sr, title: `${v.name} — ${tt}`,
+    ctx: ok ? ctxShort(n) + (long ? " · 새 세션 권장" : "") : null,
+    ctxSr: ok ? `, 컨텍스트 ${n.toLocaleString("ko-KR")} 토큰${long ? ", 세션이 길어졌습니다. 다음 작업은 새 세션에서 시작하세요" : ""}` : "",
+    sym, status, sr, title: `${v.name} — ${tt}${long ? " — 세션이 길어졌습니다. 다음 작업은 새로 시작에서 하면 더 싸고 정확합니다" : ""}`,
     time: s !== null && v.phase !== "starting" && v.phase !== "stopping",
   };
 };

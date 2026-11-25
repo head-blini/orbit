@@ -200,6 +200,14 @@ test("liveRow: 대기 이유·토큰", () => {
     assert.deepEqual([r.ctx, r.ctxSr], [null, ""]);
   }
   for (const phase of ["starting", "ended"]) assert.equal(liveRow(v(1, { phase }), ss({ ctx_tokens: 5000 })).ctx, null);
+  // 길어진 세션: 새 세션을 권한다(글자·읽어 주는 글·툴팁 모두)
+  r = liveRow(v(1), ss({ ctx_tokens: 199999 }));
+  assert.deepEqual([r.ctx, r.title], ["200k", "t1 — 실행 중"]);
+  r = liveRow(v(1), ss({ ctx_tokens: 248000 }));
+  assert.equal(r.ctx, "248k · 새 세션 권장");
+  assert.match(r.ctxSr, /컨텍스트 248,000 토큰, 세션이 길어졌습니다/);
+  assert.match(r.title, /^t1 — 실행 중 — 세션이 길어졌습니다/);
+  assert.equal(liveRow(v(1, { phase: "ended" }), ss({ ctx_tokens: 900000 })).title, "t1 — 종료됨");
   assert.equal(liveRow(v(1), null).ctx, null);
 });
 
