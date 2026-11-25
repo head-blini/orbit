@@ -468,7 +468,15 @@ function stateFailure(next, file, root) {
 }
 
 const GIT_INV = new RegExp(`${GIT}(?:-[Cc]\\s+\\S+\\s+|-\\S+\\s+)*([^;&|\\n]*)`, 'g');
-const CONFIG_READ = /\s(--get[\w-]*|--list|-l)(?=\s|=|$)/;
+// 아래 세 읽기 판정은 하위명령 + 인자 전체(subs의 한 항목)가 읽기 형태와 정확히 맞을 때만 참이다(읽기 옵션이 "있는지"만 보면 쓰기가 통과한다: F3).
+const TAIL = String.raw`(?:\s*[12]?>{1,2}\s*[\w./-]*)?\s*\)*["'\`]?\)*\s*$`; // 끝의 리다이렉션 하나와 $(…)·따옴표의 닫는 기호(빈 인자 ""는 인자다)
+// F3: git config는 첫 위치 인자에서 옵션 해석을 멈춘다(그 뒤의 --list·-l은 값이다). 읽기 동작(--list·-l·--get*)이 위치 인자보다 앞에 있고 나머지 옵션이 범위·표시 옵션뿐이어야 읽기다.
+const CFG_OPT = String.raw`(?:--(?:global|local|system|worktree|show-origin|show-scope|null|name-only|includes|no-includes|bool|int|bool-or-int|path|type=\w+|file=[\w./:~-]+)|-z|(?:-f|--file)\s+[\w./:~-]+)`;
+const CONFIG_READ = new RegExp(String.raw`^config(?:\s+${CFG_OPT})*\s+(?:(?:--list|-l)(?:\s+${CFG_OPT})*${TAIL}|--get(?:-all|-regexp|-urlmatch|-color|-colorbool)?(?:\s+${CFG_OPT})*(?:\s+(?!-)\S+)+\s*$)`);
+// F1: 대체 객체(refs/replace)가 있으면 git은 검토한 커밋 해시로 다른 내용을 읽는다(COMMIT 대조가 속는다). 목록 보기만 읽기다.
+const REPLACE_READ = new RegExp(String.raw`^replace(?:\s+(?:-l|--list)(?:\s+--format=\w+)?)?${TAIL}`);
+// F2: symbolic-ref 쓰기(ref 둘·-d·-m)는 switch 없이 HEAD를 main으로 옮긴다. 읽기 옵션과 ref 이름 하나만 읽기다({a,b}·$ 등 셸이 푸는 문자가 있으면 읽기가 아니다).
+const SYMREF_READ = new RegExp(String.raw`^symbolic-ref(?:\s+(?:-q|--quiet|--short|--recurse|--no-recurse))*\s+["']?[\w.][\w./-]*["']?${TAIL}`);
 // main/master 위에서 허용하는 git. merge는 앞의 출고 판정(관문·COMMIT 대조)을 통과한 것만 여기 온다.
 const MAIN_READ = /^((status|log|diff|show|rev-parse|ls-files|blame|grep|merge)\b|worktree list\b|branch(\s+--show-current)?\s*$|fetch\b(?!.*:\+?(refs\/heads\/)?(main|master)(?![\w./-]))|switch(\s+-c)?\s+[^\s-]\S*\s*$)/; // checkout은 브랜치 이동과 경로 체크아웃(작업 트리 변경 버림)을 구분할 수 없어 main에서는 막는다
 
@@ -577,8 +585,12 @@ export function decide(p, root = ROOT) {
       return `${p.agent_type ?? '이 에이전트'}의 셸은 ${role === 'librarian' ? '관문 확인과 git add/commit/switch/merge/status/log/diff/show/grep/ls-files만 허용(LIBRARIAN_SHELL)' : `git status/log/diff/show/grep/ls-files만 허용(READ_SHELL${role === 'plan-checker' ? ', grep, claude plugin validate' : ''})`}. 리다이렉션·파이프·다른 명령은 차단`;
     // N4-S·N2-b: 명령 안의 git 호출마다 하위명령 + 인자를 모은다. git이 없는 명령(빌드·테스트)에서는 git을 실행하지 않는다.
     const subs = [...cmd.matchAll(GIT_INV)].map((m) => m.at(-1).trim());
-    if (subs.some((s) => /^config\b/.test(s) && !CONFIG_READ.test(s.replace(/"[^"]*"|'[^']*'/g, ''))))
+    if (subs.some((s) => /^config\b/.test(s) && !CONFIG_READ.test(s)))
       return 'git config 쓰기는 모든 역할에서 차단 (사용자·저장소 git 설정 보호)';
+    if (subs.some((s) => (/^replace\b/.test(s) && !REPLACE_READ.test(s)) || /refs[\\/]+replace/i.test(s)) || /GIT_REPLACE_REF_BASE/i.test(cmd))
+      return 'git replace(대체 객체 만들기·지우기·편집)·refs/replace를 가리키는 git 명령·GIT_REPLACE_REF_BASE는 모든 역할에서 차단 (검토한 커밋 대조 보호. 목록은 git replace -l)';
+    if (subs.some((s) => /^symbolic-ref\b/.test(s) && !SYMREF_READ.test(s)))
+      return 'git symbolic-ref 쓰기(ref 둘·-d·-m)는 모든 역할에서 차단 (switch 없이 HEAD를 옮기는 우회. 읽기는 git symbolic-ref [--short] HEAD)';
     if (subs.length) {
       const at = subs.length > 1 && subs.some((s) => /^(switch|checkout)\b/.test(s)) ? null : whereOf(cmd, cwd, root); // 한 명령 안에서 브랜치가 바뀌면 모름
       const bad = at === null || /^(main|master)$/.test(branchOf(at)) ? subs.find((s) => !MAIN_READ.test(s)) : undefined;
