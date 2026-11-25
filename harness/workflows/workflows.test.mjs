@@ -78,7 +78,7 @@ test('plan: 결과 파일을 안 쓰면 한 번 더 시키고, 그래도 안 쓰
 });
 
 test('plan: 트랙과 사용자 고정이 모델을 정한다', async () => {
-  const models = async (args) => (await runScript('./plan.mjs', planArgs(args), (c) => (c.role === 'architect' ? PLAN : PASS))).calls.map((c) => c.model);
+  const models = async (args) => (await runScript('./plan.mjs', planArgs(args), (c) => (c.role === 'architect' ? PLAN : c.role === 'challenger' ? { findings: [] } : PASS))).calls.filter((c) => c.role !== 'challenger').map((c) => c.model);
   assert.deepEqual(await models({ track: 'quick' }), ['sonnet', 'sonnet']);
   assert.deepEqual(await models({ track: 'full' }), ['fable', 'opus']);
   assert.deepEqual(await models({ models: { architect: 'haiku' } }), ['haiku', 'sonnet']);
@@ -210,4 +210,52 @@ test('run: 사용자가 고정한 모델은 올리지 않는다', async () => {
   const { calls } = await runScript('./run.mjs', runArgs({ models: { qa: 'haiku', engineer: 'sonnet' } }), (c) => (c.role === 'qa' ? (++qa === 1 ? QA_FAIL : QA_PASS) : happy(c)));
   assert.deepEqual(calls.filter((c) => c.role === 'qa').map((c) => c.model), ['haiku', 'haiku']);
   assert.deepEqual(calls.filter((c) => c.role === 'engineer').map((c) => c.model), ['sonnet', 'sonnet']);
+});
+
+const F = (change, size, o = {}) => ({ change, basis: '요청 2번째 문장, src/a.ts:3', size, confidence: '높음', ...o });
+const challengeReply = (found) => (c) => (c.role === 'architect' ? PLAN : c.role === 'plan-checker' ? PASS : { findings: found[c.label] ?? [] });
+
+test('plan 점검: 줄이는 지적만 반영하고 늘리는 지적은 제안으로만, 한 번만 돈다', async () => {
+  const { result, calls } = await runScript('./plan.mjs', planArgs(), challengeReply({
+    '점검: 빠진 것': [F('저장 실패 때 알림 추가', '늘어남'), F('C2 확인 방법을 테스트로', '같음')],
+    '점검: 덜어낼 것': [F('T2와 T3를 합친다', '줄어듦'), F('설정 옵션 제거', '줄어듦'), F('근거 없음', '줄어듦', { basis: ' ' }), F('추측', '줄어듦', { confidence: '낮음' })],
+  }));
+  assert.deepEqual(result.challenge.applied.map((f) => f.change), ['T2와 T3를 합친다', '설정 옵션 제거', 'C2 확인 방법을 테스트로']);
+  assert.deepEqual(result.challenge.suggestions.map((f) => f.change), ['저장 실패 때 알림 추가']);
+  assert.deepEqual(calls.map((c) => c.role), ['architect', 'plan-checker', 'challenger', 'challenger', 'architect', 'plan-checker']);
+  assert.equal(result.verdict, 'PASS');
+  const apply = calls[4];
+  assert.match(apply.prompt, /1\. \[덜어낼 것\] T2와 T3를 합친다/);
+  assert.doesNotMatch(apply.prompt, /저장 실패 때 알림/, '늘어나는 지적은 설계에 넘기지 않는다');
+  assert.deepEqual(calls.filter((c) => c.role === 'challenger').map((c) => c.model), ['opus', 'opus']);
+});
+
+test('plan 점검: 지적이 없으면 계획을 건드리지 않고, 반영은 3개까지', async () => {
+  const none = await runScript('./plan.mjs', planArgs(), challengeReply({}));
+  assert.deepEqual(none.calls.map((c) => c.role), ['architect', 'plan-checker', 'challenger', 'challenger']);
+  assert.deepEqual(none.result.challenge, { applied: [], suggestions: [] });
+  const many = await runScript('./plan.mjs', planArgs(), challengeReply({
+    '점검: 빠진 것': [F('a', '같음'), F('b', '같음'), F('c', '같음'), F('넘침', '같음')],
+    '점검: 덜어낼 것': [F('d', '줄어듦'), F('e', '줄어듦'), F('f', '줄어듦')],
+  }));
+  assert.deepEqual(many.result.challenge.applied.map((f) => f.change), ['d', 'e', 'f']);
+});
+
+test('plan 점검: quick, 꺼짐, 계획 검사 실패에서는 돌지 않는다', async () => {
+  const roles = async (args, reply) => (await runScript('./plan.mjs', planArgs(args), reply)).calls.map((c) => c.role);
+  assert.equal((await roles({ track: 'quick' }, challengeReply({}))).includes('challenger'), false);
+  assert.equal((await roles({ challenge: false }, challengeReply({}))).includes('challenger'), false);
+  assert.equal((await roles({ maxLoops: 0 }, (c) => (c.role === 'architect' ? PLAN : FAIL))).includes('challenger'), false);
+});
+
+test('plan 점검: 반영 뒤 검사가 실패하면 기존 되돌림 한도 안에서 고친다', async () => {
+  let checks = 0;
+  const { result, calls } = await runScript('./plan.mjs', planArgs(), (c) => {
+    if (c.role === 'architect') return PLAN;
+    if (c.role === 'challenger') return { findings: c.label.includes('덜어낼') ? [F('옵션 제거', '줄어듦')] : [] };
+    return ++checks === 2 ? FAIL : PASS;
+  });
+  assert.equal(result.verdict, 'PASS');
+  assert.equal(result.loops, 1);
+  assert.equal(count(calls, 'challenger'), 2, '점검은 다시 돌지 않는다');
 });

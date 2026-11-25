@@ -110,6 +110,10 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - BRIEF 승인 뒤에 범위를 넓히는 변경(새 기능, 새 화면 상태, 새 명령, 새 의존성)은 그 run 안에서 하지 않는다. 필요하면 사용자에게 묻고, 답이 없으면 후속 목록에만 적는다. 버그·보안·접근성 수정처럼 승인된 범위 안의 품질 수정은 예외다.
 - 승인 질문(BRIEF·DESIGN·PLAN)에는 처음 요청 대비 범위가 얼마나 커졌는지 한 줄을 함께 적는다(예: "요청: 저장 / 이번 범위: 저장 + 상한 3종 + Rust 명령 4개").
   - 요구 추적표가 있으면 같은 질문에 "요구 N개 중 이번 M개, 제외 K개(목록)" 한 줄을 넣는다. full은 BRIEF 승인, product를 부른 standard는 PLAN 승인에 붙인다. 제외 K개가 10개 이하면 전부 ID+한 줄로 적고, 넘으면 처음 10개만 적고 "나머지 K-10개는 BRIEF 요구 추적표 참조"를 덧붙인다. N/M/K 숫자는 항상 적는다.
+- **[CHALLENGE] 자기 점검(한 번만).** 사용자가 계획을 보고 "이건 왜 넣었냐, 이건 왜 빠졌냐, 더 간단히 안 되냐"를 묻지 않아도 되게, 계획 검사가 통과한 뒤 `orbit:challenger`를 두 관점(`빠진 것`, `덜어낼 것`)으로 한 번 부른다(standard·full. quick·직행은 건너뛴다). 조율 스크립트가 이 단계를 맡는다. 직접 호출할 때는 두 호출을 한 메시지에 묶는다.
+  - 과해지지 않게 하는 규칙: 기준은 사용자 요청 원문과 완료 기준 표뿐이다. 관점마다 지적은 3개까지, 근거(요청 문장이나 기준 id)가 없는 지적과 신뢰도 낮은 지적은 버린다. 일을 **줄이거나 그대로인** 지적만 architect가 계획에 반영하고(합쳐서 3개까지) plan-checker가 다시 검사한다. 일을 **늘리는** 지적은 반영하지 않는다.
+  - 방향이 틀어지지 않게 하는 규칙: 점검은 한 번이고 반복하지 않는다. 새 기능·다른 방향은 지적이 아니다. 반영 뒤에도 요구와 완료 기준이 그대로인지 plan-checker가 본다.
+  - `plan` 승인 질문에 "팀 점검: 반영 n건"(한 줄씩)과 "제안 m건"(늘어나는 것. 사용자가 고르면 범위에 넣는다)을 적는다. 제안을 사용자가 고르면 범위 넓히기 절차로 계획에 넣는다.
 - **[DONE] 완료 기준.** architect가 PLAN.md에 쓰는 완료 기준 표(행마다 종류 `명령`·`화면`·`사람`)가 이 run의 "끝"이다. qa는 그 표를 그대로 실행한다.
   - `plan` 승인 질문에 "완료 기준 N개: 자동 M개, 사람 확인 K개"와 `사람` 행 전부(id + 한 줄)를 적는다. 사용자는 여기서 기준과 사람 확인 목록을 한 번에 본다. quick은 plan 승인이 없으므로 끝의 머지 질문에 같은 줄을 적는다.
   - `사람` 행은 run 중간에 묻지 않는다. qa가 `RUN_DIR/USER_CHECK.md`에 모아 둔다. `check ship`이 PASS이고 USER_CHECK.md에 행이 있으면, 머지 전에 한 번만 묻는다: 목록과 따라 할 단계를 보여 주고 "확인했음 / 머지 먼저 하고 나중에 확인 / 문제 있음"을 고르게 한다. 답을 `approvals`에 `user-check`로 적는다. "문제 있음"이면 그 내용을 qa 실패처럼 다룬다(debugger → engineer).
@@ -159,22 +163,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - qa: GOAL에 플러그인 루트 절대 경로(gate 스킬에 보이는 `gate.mjs` 경로에서 `hooks/gate.mjs`를 뗀 것)를 적는다. 브라우저 도구가 없는 세션에서 qa가 `scripts/browse.mjs`로 화면을 직접 조작한다. "브라우저 도구가 없어 사용자 점검으로 넘김"은 이 수단을 써 본 뒤에만 한다.
 - designer·data·devops·security-deep·qa-mobile은 §1 병합 결과가 켜짐일 때만 부른다.
 - 사용자 틀(designer가 켜진 UI 작업): Lead가 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 플러그인 루트를 구하고, 그 아래 `design/house/README.md`가 있는지 Glob으로만 확인하며 README 본문은 읽지 않는다(Windows도 같은 방식). 있고 프로젝트 `design/DESIGN.md`가 `사용자 틀: 쓰지 않음`이 아니면 designer(설계·시각 리뷰)와 사용자 틀 복사 태스크 engineer의 READ에 틀 폴더 절대 경로를 넣는다. 없거나 플러그인 루트를 확인하지 못했으면 넣지 않고(designer는 틀 없음으로 진행) 확인하지 못한 경우는 사용자에게 알린다. designer가 변주를 만들었으면(새 화면·새 방향일 때만) DESIGN 승인 질문에 `design/variants/<run-id>.html` 경로와 브라우저로 여는 법을 적고, 사람이 고른 번호를 GOAL에 주어 designer를 다시 불러 기준 화면을 프로젝트 `design/DESIGN.md`에도 기록하게 한다.
-- 시각 리뷰(designer): 호출 전에 Lead가 `RUN_DIR/APP_URL`을 빈 내용으로, `RUN_DIR/VISUAL_DONE`을 `waiting` 한 줄로 Write한다(이전 값이 남지 않게). 그다음 qa와 designer를 한 메시지에서 병렬로 호출하고, 두 GOAL에 `시각 리뷰 동반`을 적는다. qa가 앱을 띄워 APP_URL에 주소를 적는다. designer는 끝나면 VISUAL_DONE을 `done`으로 쓴다. qa는 `done`을 기다린 뒤(최대 15분) 자기가 띄운 프로세스를 정리한다. 서브에이전트가 끝난 뒤에도 그 프로세스가 살아 있다고 가정하지 않는다.
-  - **디자인 루프**
-    - 조건: designer가 켜져 있고 이번 run에서 UI 파일(스타일·컴포넌트)이 바뀌었을 때 돈다. quick 포함 모든 트랙이 대상이다. 문서만 바뀐 run이나 UI 변경이 없는 run은 건너뛰고, 이유를 STATE `history`에 적는다.
-    - 시점: build의 마지막 UI 웨이브 직후, reviewer 전.
-    - 매 회차: APP_URL·VISUAL_DONE을 초기화한 뒤 qa와 designer를 병렬로 호출한다. `<n>`은 지금까지 engineer로 돌려보낸 횟수(= STATE `loops.design`, 0부터)다. `<k>`는 `budget.loops.design`(없으면 2)이다. **GOAL 표기는 여기서만 정한다**(designer.md·qa.md는 이 줄을 가리킨다):
-      - build 루프 회차(reviewer 전): qa GOAL에 `시각 리뷰 동반`과 `디자인 루프`를 적는다. qa는 앱 띄우기 전용이고 VERIFY.md를 쓰지 않는다.
-      - qa 단계 마지막 확인: qa GOAL에는 `시각 리뷰 동반`만 적고 `디자인 루프`는 넣지 않는다. qa는 정상 qa로 VERIFY.md를 쓴다.
-      - designer GOAL에는 두 경우 모두 `시각 리뷰 동반`과 `디자인 루프 <n>회차 / 한도 <k>`를 적는다.
-    - 판정어와 원복 규칙은 designer.md 판정어 항목이 정한다. 판정별 순서:
-      - `원복 요청`: 한도와 무관하게 실행한다. `loops.design`은 올리지 않는다(revert는 수정 회차가 아니다). Lead가 아직 되돌리지 않은 디자인 수정 커밋 SHA를 최신부터 engineer GOAL에 적고, engineer가 그것들을 `git revert`하고 원복 커밋 SHA를 최종 메시지로 보고한다. Lead가 이를 `tasks/<id>/SUMMARY.md`와 STATE `history`에 기록한다. qa 단계 마지막 확인에서는 원복하지 않고(비교 대상 build 루프는 끝났고 그 사이 review 수정이 섞여 있다) 아래 `수정 요청`으로만 다루며 한도 조건을 그대로 적용한다. 원복 뒤에는 designer.md 판정어 항목이 정한 원복 대상 회차의 미달 지적을 원복 사유와 함께 `수정 요청`으로 보고 아래 한도 조건을 적용한다.
-      - 한도 조건: 판정이 `수정 요청`인데 `loops.design`이 이미 `<k>` 이상이면 +1·engineer 호출을 하지 않는다. §6 표의 행동대로 멈추고 남은 지적과 DESIGN.md 회차 절 경로를 사용자에게 보고한다. designer가 `한도 도달` 표시를 달았을 때도 같다.
-      - `통과` → reviewer로 간다.
-      - `수정 요청` → `loops.design` +1, engineer를 부른다. READ는 DESIGN.md의 그 회차 절이다. engineer가 고친 뒤 커밋 SHA를 최종 메시지로 보고하면 Lead가 `tasks/<id>/SUMMARY.md`와 STATE에 기록하고, 다시 (qa+designer)를 부른다.
-      - `못 봄` → 회차를 세지 않고 한 번 다시 부른다. 또 못 보면 사용자에게 보고한다.
-    - engineer의 수정은 PLAN.md 파일 칸 안에서만 한다. 밖이면 §4 범위 넓히기 절차를 따른다.
-    - qa 단계의 시각 리뷰는 루프의 마지막 확인이다. 미달이면(원복 없이 `수정 요청`으로만) 같은 순서로 engineer → reviewer(최소 reviewer-correctness) → (qa+designer)를 돌리고, 같은 `design` 카운터를 쓴다.
+- 시각 리뷰와 디자인 루프(designer가 켜진 UI run만): 이 스킬 폴더의 `design-loop.md`를 Read하고 그대로 따른다. qa와 designer를 부를 때의 GOAL 표기, 회차·한도·원복 순서가 거기 있다. UI 변경이 없는 run은 읽지 않는다.
 
 ## 6. 루프와 한도
 

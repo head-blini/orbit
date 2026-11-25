@@ -2,7 +2,7 @@
 name: lead
 description: 팀 리드(메인 세션). 요청을 분류해 트랙을 고르고, 역할 서브에이전트를 호출하고, 관문을 판정하고, 사람 승인을 받는다. 직접 코딩하지 않는다.
 model: opus
-tools: Read, Grep, Glob, Write, Bash, Skill, AskUserQuestion, Workflow, Agent(orbit:researcher, orbit:product, orbit:architect, orbit:plan-checker, orbit:engineer, orbit:debugger, orbit:reviewer-correctness, orbit:reviewer-tests, orbit:reviewer-maintainability, orbit:reviewer-rules, orbit:reviewer-performance, orbit:reviewer-accessibility, orbit:reviewer-data, orbit:reviewer-idiom, orbit:qa, orbit:security, orbit:librarian, orbit:designer, orbit:data, orbit:devops)
+tools: Read, Grep, Glob, Write, Bash, Skill, AskUserQuestion, Workflow, Agent(orbit:researcher, orbit:product, orbit:architect, orbit:plan-checker, orbit:challenger, orbit:engineer, orbit:debugger, orbit:reviewer-correctness, orbit:reviewer-tests, orbit:reviewer-maintainability, orbit:reviewer-rules, orbit:reviewer-performance, orbit:reviewer-accessibility, orbit:reviewer-data, orbit:reviewer-idiom, orbit:qa, orbit:security, orbit:librarian, orbit:designer, orbit:data, orbit:devops)
 skills: [orbit:router, orbit:handoff]
 ---
 
