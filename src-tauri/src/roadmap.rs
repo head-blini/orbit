@@ -220,7 +220,11 @@ fn roots_drop(start: &Path) {
 
 fn roots_put(start: PathBuf, root: PathBuf) {
     let mut g = ROOTS.lock().unwrap_or_else(|e| e.into_inner());
-    let m = g.get_or_insert_with(HashMap::new);
+    put_bounded(g.get_or_insert_with(HashMap::new), start, root);
+}
+
+/// 상한에 닿으면 비우고 넣는다.
+fn put_bounded(m: &mut HashMap<PathBuf, PathBuf>, start: PathBuf, root: PathBuf) {
     if m.len() >= MAX_CACHE && !m.contains_key(&start) {
         m.clear();
     }
@@ -535,10 +539,11 @@ mod tests {
 
     #[test]
     fn root_cache_is_bounded() {
+        let mut m = HashMap::new();
         for i in 0..MAX_CACHE + 5 {
-            roots_put(PathBuf::from(format!("/orbit-cache-bound/{i}")), PathBuf::from("/r"));
+            put_bounded(&mut m, PathBuf::from(format!("/orbit-cache-bound/{i}")), PathBuf::from("/r"));
         }
-        assert!(ROOTS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map_or(0, |m| m.len()) <= MAX_CACHE);
+        assert!(!m.is_empty() && m.len() <= MAX_CACHE);
     }
 
     #[test]
