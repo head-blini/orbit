@@ -550,7 +550,8 @@ export function decide(p, root = ROOT) {
   }
 
   if (tool === 'Bash' || tool === 'PowerShell') {
-    const cmd = String(input.command ?? '');
+    // 대소문자를 가리지 않는 파일 시스템(macOS·Windows)에서는 GIT·Git도 git이다. 아래 git 검사는 소문자만 보므로 명령어 자리의 git을 소문자로 맞춘다.
+    const cmd = String(input.command ?? '').replace(/\bgit(?:\.exe)?(?=["']?\s)/gi, (m) => m.toLowerCase());
     const cwd = p.cwd ?? root;
     const publish = PUBLISH.test(cmd);
     const ship = isShip(cmd, cwd);

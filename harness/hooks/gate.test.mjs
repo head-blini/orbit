@@ -1375,3 +1375,19 @@ test('F3: 읽기 옵션을 뒤에 붙인 git config 쓰기는 모든 역할 BLOC
     for (const c of ['config --get user.name', 'config --list', 'config -l --global']) assert.equal(exitOf(root, `${G} ${c}`, who), 0, `${who} ${c}`);
   }
 });
+
+// 대문자 GIT: 대소문자를 가리지 않는 파일 시스템에서는 같은 프로그램이다. 소문자 git과 같은 판정을 받아야 한다.
+test('대문자 GIT·Git·GIT.EXE도 git과 똑같이 막는다', () => {
+  const main = gitProject('main', 'quick');
+  const run = gitProject('orbit/r1', 'quick');
+  for (const c of ['GIT push origin main', 'Git push origin main', 'GIT.EXE push origin main', '"GIT" push origin main', 'gIt   push'])
+    for (const role of ['orbit:engineer', 'orbit:qa', undefined]) assert.equal(exitOf(run, c, role), 2, `${c} / ${role}`);
+  assert.equal(exitOf(main, 'Git commit -am x', 'orbit:engineer'), 2);
+  assert.equal(exitOf(main, 'GIT add .', 'orbit:qa'), 2);
+  assert.equal(exitOf(main, 'GIT merge feat', 'orbit:engineer'), 2); // main으로 들어가는 머지
+  assert.equal(exitOf(run, 'GIT merge feat', 'orbit:engineer'), exitOf(run, 'git merge feat', 'orbit:engineer')); // run 브랜치 안의 머지는 소문자와 같은 판정
+  assert.equal(exitOf(run, 'GIT config --global core.hooksPath /tmp/x', 'orbit:engineer'), 2);
+  assert.equal(exitOf(run, 'GIT status', 'orbit:engineer'), 0); // 대조: 읽기는 그대로 된다
+  assert.equal(exitOf(run, 'echo DIGIT 3', 'orbit:engineer'), 0); // 대조: git이 아닌 낱말은 건드리지 않는다
+  assert.equal(exitOf(run, 'cat docs/GIT-NOTES.md', 'orbit:engineer'), 0);
+});
