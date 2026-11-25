@@ -52,6 +52,11 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 ## 3. run 만들기
 
+**[FRESH] run 하나에 Lead 세션 하나.** Lead 세션은 턴마다 쌓인 대화 전체를 다시 읽는다. run을 한 세션에 이어 붙이면 턴마다 드는 비용이 커지고 앞의 지시가 흐려진다(실측: 한 세션에 run 29개를 이었을 때 Lead가 전체 비용의 절반을 썼다).
+- 이 세션에서 이미 run 하나를 끝냈으면 새 run을 열지 않는다. 사용자에게 "새 세션에서 시작하면 더 싸고 정확합니다"와 함께 요청 원문을 그대로 적어 주고, 새 세션에서 다시 요청하게 한다(오르빗 앱은 세션 칸의 `새로 시작`). 사용자가 이 세션에서 계속하라고 하면 그대로 따른다.
+- 예외: 방금 끝낸 run에 딸린 버전 올리기·오타 수정 같은 quick run은 같은 세션에서 연다.
+- **이어받기**: 새 세션에서 `.orbit/current`가 가리키는 run의 STATE.json `stage`가 `done`·`cancelled`가 아니고 사용자가 그 run을 이어 가라고 하면, STATE.json과 지금 단계에 필요한 산출물만 읽고 그 단계부터 진행한다. 앞 단계의 산출물과 지난 대화는 다시 읽지 않는다. 상태는 STATE.json이 들고 있다.
+
 1. run-id: `YYYYMMDD-짧은-슬러그` (영문 소문자·숫자·하이픈).
 2. `.orbit/runs/<run-id>/STATE.json` 작성, `.orbit/current`에 run-id 한 줄.
 3. `git switch -c orbit/<run-id>` — 모든 작업은 이 run 브랜치에서 한다. main은 관문 통과 후에만.
@@ -104,6 +109,8 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 - 호출 프롬프트는 `handoff` 스킬의 형식만 쓴다. 대화 내용을 요약해 넘기지 않는다. 산출물 경로를 넘긴다.
 - 각 역할은 새 컨텍스트의 서브에이전트다. 같은 역할을 다시 부를 때도 새로 부른다.
+- **[PARALLEL]** 병렬 호출은 Agent 호출 여러 개를 **한 메시지에** 넣는 것이다. 하나를 부르고 결과를 받은 뒤 다음을 부르면 직렬이다(실측: 서브에이전트가 돈 시간의 77%가 하나만 돌던 시간이었다). 서로의 결과를 기다리지 않는 호출은 항상 한 메시지에 묶는다: 같은 웨이브의 engineer 전부, 리뷰어 패널 전원, designer와 data, full 트랙의 qa와 security(둘은 같은 커밋을 본다. qa가 실패해 커밋이 바뀌면 security도 다시 부른다).
+- Lead는 긴 산출물(PLAN.md·DESIGN.md·BRIEF.md)을 통째로 Read하지 않는다. 판정은 `check` 출력으로 보고, 승인 질문에 필요한 절(목표·태스크 표·위험)만 줄 범위로 읽는다. 읽은 것은 세션이 끝날 때까지 턴마다 다시 읽힌다.
 - build: PLAN.md의 웨이브 단위로, 같은 웨이브의 태스크는 한 메시지에서 engineer를 병렬 호출한다.
   - 기본: 같은 웨이브의 태스크는 서로 다른 파일만 건드리므로 같은 체크아웃(run 브랜치)에서 병렬로 돌린다.
   - worktree 격리(같은 파일을 병렬로 건드려야 하거나 태스크가 클 때만, 의존성 설치와 첫 빌드가 worktree마다 필요해 비싸다): handoff에 `WORKTREE: .orbit/wt/<task>`와 `BRANCH: orbit-wt/<run-id>/<task>`를 준다. WORKTREE가 없으면 engineer가 만든다. 웨이브가 끝나면 Lead가 run 브랜치에서 `git merge --no-ff orbit-wt/<run-id>/<task>`. 충돌은 engineer에게 맡긴다.
@@ -150,3 +157,5 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 ## 8. 끝내기
 
 `check ship`은 VERIFY(full은 SECURITY도)의 COMMIT과 run 브랜치 해시를 대조한다. librarian의 기록 커밋은 `CHANGELOG*`·`docs/**`만 바꾼다. librarian의 마무리(COMMIT 뒤)에서는 ROADMAP.md를 고치지 않는다. 빠졌으면 보고만 한다. 키트 run은 사람의 적용 커밋 뒤에 qa·security가 COMMIT을 적는다. `check ship`이 전부 PASS면 librarian을 불러(GOAL에 Lead가 방금 실행해 PASS를 본 `check ship` 명령을 `$`·변수 없는 절대 경로 그대로 적는다. 그 경로는 체크포인트 막힘 메시지에도 적혀 있다. librarian 셸은 이 형태만 허용된다) main 머지·문서·배운 것 기록을 맡긴다(quick 트랙은 librarian 없이 사용자에게 머지 여부를 묻는다). quick 트랙의 배운 것 기록: DEBUG.md가 있거나 qa FAIL·되돌림이 있었으면, `check ship` 전에 engineer를 불러 handoff WRITE를 `docs/solutions/<주제>.md` 하나로 하고 librarian 형식(같은 주제면 덧붙임)으로 쓰게 한다. 토큰·비밀값·개인 경로는 지운다. 그다음 그 파일만 커밋한다. 문서만 바뀐 quick은 VERIFY·COMMIT 없이 Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 `stage: "done"`으로 쓴다(ff·squash 머지는 기준점이 없어 done이 막힌다). 배포가 포함되면 `deploy` 승인 뒤에만 진행한다. 사용자에게는 결과, 증거 위치(VERIFY.md), 남은 위험을 세 줄 안으로 보고한다. push는 사용자가 요청했을 때만.
+
+**[COST] run 비용 보기.** 사용자가 이 run이 얼마나 들었는지 묻거나 하네스를 손볼 근거가 필요하면, engineer에게 `node <플러그인 루트>/scripts/run-cost.mjs --run <run-id>`를 저장소 루트에서 실행하게 하고(플러그인 루트는 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 것) 출력의 합계·Lead·막힘 줄만 전한다. 이 스크립트는 세션 로그에서 숫자(토큰·역할·횟수)만 세고 본문은 출력하지 않는다. 값은 추정이다.
