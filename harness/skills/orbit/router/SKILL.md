@@ -83,6 +83,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 1. run-id: `YYYYMMDD-짧은-슬러그` (영문 소문자·숫자·하이픈).
 2. `.orbit/runs/<run-id>/STATE.json` 작성, `.orbit/current`에 run-id 한 줄.
+   - 코드 지도를 새로 만든다: `node <플러그인 루트>/scripts/codemap.mjs --write`(저장소 루트에서. `.orbit/CODEMAP.md`가 생긴다. architect가 먼저 읽는다). 직행은 건너뛴다.
 3. `git switch -c orbit/<run-id>` — 모든 작업은 이 run 브랜치에서 한다. main은 관문 통과 후에만.
 
 ```json
@@ -115,7 +116,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - 방향이 틀어지지 않게 하는 규칙: 점검은 한 번이고 반복하지 않는다. 새 기능·다른 방향은 지적이 아니다. 반영 뒤에도 요구와 완료 기준이 그대로인지 plan-checker가 본다.
   - `plan` 승인 질문에 "팀 점검: 반영 n건"(한 줄씩)과 "제안 m건"(늘어나는 것. 사용자가 고르면 범위에 넣는다)을 적는다. 제안을 사용자가 고르면 범위 넓히기 절차로 계획에 넣는다.
 - **[DONE] 완료 기준.** architect가 PLAN.md에 쓰는 완료 기준 표(행마다 종류 `명령`·`화면`·`사람`)가 이 run의 "끝"이다. qa는 그 표를 그대로 실행한다.
-  - `plan` 승인 질문에 "완료 기준 N개: 자동 M개, 사람 확인 K개"와 `사람` 행 전부(id + 한 줄)를 적는다. 사용자는 여기서 기준과 사람 확인 목록을 한 번에 본다. quick은 plan 승인이 없으므로 끝의 머지 질문에 같은 줄을 적는다.
+  - `plan` 승인 질문에 "완료 기준 N개: 자동 M개, 사람 확인 K개"와 `사람` 행 전부(id + 한 줄)를 적는다. 같은 트랙의 지난 run에 `COST.md`가 있으면(최근 3개까지 Glob·Read) "예상 비용: 지난 같은 트랙 평균 환산 약 X M" 한 줄을 붙인다. 없으면 적지 않는다. 사용자는 여기서 기준과 사람 확인 목록을 한 번에 본다. quick은 plan 승인이 없으므로 끝의 머지 질문에 같은 줄을 적는다.
   - `사람` 행은 run 중간에 묻지 않는다. qa가 `RUN_DIR/USER_CHECK.md`에 모아 둔다. `check ship`이 PASS이고 USER_CHECK.md에 행이 있으면, 머지 전에 한 번만 묻는다: 목록과 따라 할 단계를 보여 주고 "확인했음 / 머지 먼저 하고 나중에 확인 / 문제 있음"을 고르게 한다. 답을 `approvals`에 `user-check`로 적는다. "문제 있음"이면 그 내용을 qa 실패처럼 다룬다(debugger → engineer).
   - build 중에 기준을 바꿔야 하면(기준이 틀렸거나 빠짐) 범위 넓히기 절차와 같다: architect가 표를 고치고 plan-checker → 사용자 `plan` 재승인. qa나 engineer가 기준을 낮춰 통과시키지 않는다.
 - **범위 잠금**: PLAN.md 태스크 표의 파일 칸이 build 중 쓰기 범위를 잠근다. 훅이 그 합집합 밖의 Edit·Write를 막는다(`gate` 스킬 "실제 강제 범위"). PLAN.md는 architect만 쓴다(Lead도 못 고친다).
@@ -153,11 +154,8 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - 각 역할은 새 컨텍스트의 서브에이전트다. 같은 역할을 다시 부를 때도 새로 부른다.
 - **[PARALLEL]** 병렬 호출은 Agent 호출 여러 개를 **한 메시지에** 넣는 것이다. 하나를 부르고 결과를 받은 뒤 다음을 부르면 직렬이다(실측: 서브에이전트가 돈 시간의 77%가 하나만 돌던 시간이었다). 서로의 결과를 기다리지 않는 호출은 항상 한 메시지에 묶는다: 같은 웨이브의 engineer 전부, 리뷰어 패널 전원, designer와 data, full 트랙의 qa와 security(둘은 같은 커밋을 본다. qa가 실패해 커밋이 바뀌면 security도 다시 부른다).
 - Lead는 긴 산출물(PLAN.md·DESIGN.md·BRIEF.md)을 통째로 Read하지 않는다. 판정은 `check` 출력으로 보고, 승인 질문에 필요한 절(목표·태스크 표·위험)만 줄 범위로 읽는다. 읽은 것은 세션이 끝날 때까지 턴마다 다시 읽힌다.
-- build: PLAN.md의 웨이브 단위로, 같은 웨이브의 태스크는 한 메시지에서 engineer를 병렬 호출한다.
-  - 기본: 같은 웨이브의 태스크는 서로 다른 파일만 건드리므로 같은 체크아웃(run 브랜치)에서 병렬로 돌린다.
-  - worktree 격리(같은 파일을 병렬로 건드려야 하거나 태스크가 클 때만, 의존성 설치와 첫 빌드가 worktree마다 필요해 비싸다): handoff에 `WORKTREE: .orbit/wt/<task>`와 `BRANCH: orbit-wt/<run-id>/<task>`를 준다. WORKTREE가 없으면 engineer가 만든다. 웨이브가 끝나면 Lead가 run 브랜치에서 `git merge --no-ff orbit-wt/<run-id>/<task>`. 충돌은 engineer에게 맡긴다.
-  - 정리: 웨이브 머지 뒤 Lead가 engineer를 불러 루트(run 브랜치)에서 `git worktree remove <WORKTREE>` → `git branch -d orbit-wt/<run-id>/<task>` 순서로 정리한다. 정리 호출에는 WORKTREE를 주지 않는다(GOAL에 경로만 적는다). `worktree remove`가 거부되면 `--force`를 쓰지 말고 사유를 보고한다.
-- review: diff에 맞는 리뷰어만 병렬 호출한다. reviewer-correctness·reviewer-tests는 호출 전에 Lead가 `RUN_DIR/reviews/<역할>.md`를 빈 내용으로 Write하고 그 파일을 WRITE로 준다. 나머지 리뷰어는 Write가 없어 최종 메시지로 받는다. → 리뷰 파일과 최종 메시지를 `gate` 스킬의 병합 규칙으로 REVIEW.md에 합친다.
+- 역할을 직접 부를 때(Workflow를 쓸 수 없을 때)의 구현 웨이브·worktree 격리·리뷰 파일 준비 절차는 이 스킬 폴더의 `manual.md`에 있다. 그때만 Read한다.
+- review: diff에 맞는 리뷰어만 고른다(아래 규칙). 조율 스크립트에는 고른 역할 이름을 `reviewers`로 넘긴다.
   - **[REVIEW-MAX2]** standard 트랙의 리뷰는 최대 2명이다: reviewer-correctness와, diff에 가장 맞는 리뷰어 1명. 전체 패널(기본 4 + 조건부)은 full 트랙에서만 돌린다. 하네스 agents·skills 본문이 바뀐 standard run(다른 파일이 같이 바뀌어도 H8 대상이 없으면)의 두 번째 리뷰어는 reviewer-rules다(관문 약화를 본다).
   - full 트랙 기본 패널: reviewer-correctness, reviewer-tests, reviewer-maintainability, reviewer-rules.
   - 조건부(full 트랙에서 켜진 것만 추가): reviewer-performance(성능 민감 코드), reviewer-accessibility(UI 변경), reviewer-data(DB·마이그레이션 변경, data 역할이 꺼져 있을 때 최소 점검), reviewer-idiom(`profile.json`의 `stack`에 맞는 언어·프레임워크 관용구).
@@ -185,6 +183,8 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 ## 8. 끝내기
 
 `check ship`은 VERIFY(full은 SECURITY도)의 COMMIT과 run 브랜치 해시를 대조한다. librarian의 기록 커밋은 `CHANGELOG*`·`docs/**`만 바꾼다. librarian의 마무리(COMMIT 뒤)에서는 ROADMAP.md를 고치지 않는다. 빠졌으면 보고만 한다. 키트 run은 사람의 적용 커밋 뒤에 qa·security가 COMMIT을 적는다. `check ship`이 전부 PASS면 librarian을 불러(GOAL에 Lead가 방금 실행해 PASS를 본 `check ship` 명령을 `$`·변수 없는 절대 경로 그대로 적는다. 그 경로는 체크포인트 막힘 메시지에도 적혀 있다. librarian 셸은 이 형태만 허용된다) main 머지·문서·배운 것 기록을 맡긴다(quick 트랙은 librarian 없이 사용자에게 머지 여부를 묻는다). quick 트랙의 배운 것 기록: DEBUG.md가 있거나 qa FAIL·되돌림이 있었으면, `check ship` 전에 engineer를 불러 handoff WRITE를 `docs/solutions/<주제>.md` 하나로 하고 librarian 형식(같은 주제면 덧붙임)으로 쓰게 한다. 토큰·비밀값·개인 경로는 지운다. 그다음 그 파일만 커밋한다. 문서만 바뀐 quick은 VERIFY·COMMIT 없이 Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 `stage: "done"`으로 쓴다(ff·squash 머지는 기준점이 없어 done이 막힌다). 배포가 포함되면 `deploy` 승인 뒤에만 진행한다. 사용자에게는 결과, 증거 위치(VERIFY.md), 남은 위험을 세 줄 안으로 보고한다. push는 사용자가 요청했을 때만.
+
+**[GUARD]** 사용자가 권한 확인 없이(자동 승인으로) 돌리고 싶다고 하면, 먼저 git 쪽 강제를 사용자가 직접 설치하게 안내한다: 자기 터미널에서 `node <플러그인 루트>/scripts/git-guard.mjs install`(확인은 `status`). 에이전트는 설치·제거할 수 없다. 설치돼 있어도 격리는 아니라는 점(gate 스킬의 잔여)을 함께 알린다.
 
 **[TUNE]** 사용자가 하네스 점검을 요청하거나 지난 점검 뒤 run이 10개 쌓였으면 `orbit:tune` 스킬대로 제안을 만든다(스스로 적용하지 않는다).
 

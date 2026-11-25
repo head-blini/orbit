@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- git 쪽 강제와 코드 지도(브랜치 `fable/git-guard`, 하네스 run 없이 사용자 지시로 직접 수정):
+  - **git 쪽 강제**: `node harness/scripts/git-guard.mjs install`을 사람이 자기 터미널에서 한 번 실행하면 reference-transaction 훅이 깔린다. Claude Code가 실행한 명령(`CLAUDECODE`가 있는 명령)이 main/master를 바꾸려 하면 참조가 바뀌기 직전에 체크포인트(`gate.mjs ref`)가 본다: 현재 run이 통과했고 들어오는 커밋이 검토한 커밋일 때만 받는다. 실제 git으로 확인: 직접 커밋·`update-ref`·`branch -f`·`push . feat:main`·검토 안 된 머지가 모두 거부되고 검토한 커밋의 머지와 사람의 명령은 통과한다. 훅을 끄거나 비껴가는 모양(`CLAUDECODE`·`hooksPath`·`env -i`·`.git/hooks` 쓰기·설치·제거 명령)은 셸에서 막는다.
+  - **코드 지도**: `harness/scripts/codemap.mjs --write`가 파일마다 줄 수·머리 주석 한 줄·내보내는 이름을 `.orbit/CODEMAP.md`로 만든다(모델을 쓰지 않는다). Lead가 run을 시작할 때 실행하고 architect가 먼저 읽는다.
+  - **승인 질문에 예상 비용**(같은 트랙 지난 run의 `COST.md` 평균), **긴 세션 표시**(실행 중 세션의 컨텍스트가 200k를 넘으면 세션 줄에 "새 세션 권장").
+  - **Lead 모델은 그대로 둔다**: 과거 요청 10건의 트랙 판정을 시켜 보니 실제 트랙과 같은 것이 opus 9건, sonnet 5건이었다(sonnet은 full 2건을 standard로 낮춰 잡았다).
+  - 실측(2026-11-26, 설계 역할 2회씩): 코드 지도가 있으면 턴 11.5 → 8.5, 읽기·검색 40 → 36, 비용 5% 감소. 횟수가 적고 저장소가 작아(152개 파일) 비용 차이는 참고값이다.
+  - 알려진 한계: git 쪽 강제는 격리가 아니다. 에이전트가 환경 변수를 지운 채 git을 부르는 스크립트 파일을 만들어 실행하면 비껴가고, 훅 파일을 프로그램으로 지우는 것도 막지 못한다. 다른 reference-transaction 훅이 이미 있으면 설치하지 않는다. 거부된 머지는 중간 상태로 남는다(`git merge --abort`). 긴 세션 표시는 화면으로 확인하지 못했다(실행 중 세션 줄은 가짜 백엔드로 띄울 수 없다). router 지시문은 수동 절차를 `manual.md`로 뗐지만 30KB 그대로다. 리뷰·검증 단계를 거치지 않았다.
 - 조율 스크립트와 스스로 점검하는 팀(브랜치 `fable/done-criteria`·`fable/gate-holes`, 하네스 run 없이 사용자 지시로 직접 수정):
   - **조율 스크립트**: 설계↔계획 검사, 구현(웨이브 병렬)→리뷰(패널 병렬)→검증(qa·security 병렬)의 순서·되돌림·한도를 Lead(모델)가 아니라 `harness/workflows/plan.mjs`·`run.mjs`가 돈다(Claude Code Workflow 도구). Lead는 접수·승인·STATE 기록·체크포인트 확인만 한다. 앱은 claude를 띄울 때 플러그인 폴더를 `--add-dir`로도 넘긴다(Workflow가 작업 폴더 밖 스크립트를 거부해서).
   - **모델 고르기**: 역할에 고정하지 않고 역할·트랙·태스크 등급(가벼움 haiku·보통 sonnet·어려움 opus·최상 fable)으로 고르고, 되돌아오면 한 등급 올린다. 디자인 설계·시안은 최상. `team.yaml`의 `models`는 고정값이 된다.

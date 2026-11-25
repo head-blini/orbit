@@ -1406,3 +1406,25 @@ test('프로젝트 밖에 있는 플러그인 폴더는 쓸 수 없고, 프로�
   const r = decide(write(inside, join(plugin, 'agents/engineer.md'), 'a1', 'orbit:engineer'), inside);
   assert.doesNotMatch(r ?? '', /플러그인\(하네스\) 폴더/);
 });
+
+// git 쪽 강제(reference-transaction 훅)를 끄거나 비껴가는 명령은 모든 역할에서 막는다
+test('git 쪽 강제를 끄거나 비껴가는 셸 명령은 차단, .git/hooks 읽기는 허용', () => {
+  const root = gitProject('orbit/r1', 'quick');
+  for (const c of ['CLAUDECODE= git merge feat', 'env -u CLAUDECODE git commit -am x', 'env -i PATH=/usr/bin git commit -am x', 'unset CLAUDECODE; git commit -am x', 'git -c core.hooksPath=/dev/null merge feat',
+    'rm .git/hooks/reference-transaction', 'echo x > .git/hooks/reference-transaction', 'chmod -x .git/hooks/reference-transaction', 'node harness/scripts/git-guard.mjs uninstall', 'node /p/harness/scripts/git-guard.mjs install --project .'])
+    for (const role of ['orbit:engineer', 'orbit:qa']) assert.equal(exitOf(root, c, role), 2, `${c} / ${role}`);
+  assert.equal(exitOf(root, 'ls -la .git/hooks', 'orbit:qa'), 0);
+  assert.equal(exitOf(root, 'cat .git/hooks/pre-commit.sample', 'orbit:engineer'), 0);
+  assert.equal(exitOf(root, 'node harness/scripts/git-guard.mjs status', 'orbit:qa'), 0);
+  assert.equal(exitOf(root, 'env FOO=1 npm test', 'orbit:engineer'), 0); // 대조: 변수를 더하는 env는 그대로
+});
+
+test('Lead는 코드 지도 스크립트를 고정 경로로, 인자 없이 또는 --write로만 실행할 수 있다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'orbit-gate-'));
+  const lead = (c) => decide({ ...bash(c), cwd: root }, root);
+  const repo = `${root}/harness/scripts/codemap.mjs`;
+  const plugin = fileURLToPath(new URL('../scripts/codemap.mjs', import.meta.url)).replaceAll('\\', '/');
+  for (const c of [`node ${repo}`, `node "${repo}" --write`, `node ${plugin} --write`]) assert.equal(lead(c), null, c);
+  for (const c of [`node ${repo} --write x`, `node ${repo} --out /tmp/x`, `node ${repo} --write; rm x`, `node ${root}/.orbit/codemap.mjs --write`, `node ${repo} --all`])
+    assert.match(lead(c) ?? '', /Lead/, c);
+});
