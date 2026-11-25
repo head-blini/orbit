@@ -86,12 +86,16 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - BRIEF 승인 뒤에 범위를 넓히는 변경(새 기능, 새 화면 상태, 새 명령, 새 의존성)은 그 run 안에서 하지 않는다. 필요하면 사용자에게 묻고, 답이 없으면 후속 목록에만 적는다. 버그·보안·접근성 수정처럼 승인된 범위 안의 품질 수정은 예외다.
 - 승인 질문(BRIEF·DESIGN·PLAN)에는 처음 요청 대비 범위가 얼마나 커졌는지 한 줄을 함께 적는다(예: "요청: 저장 / 이번 범위: 저장 + 상한 3종 + Rust 명령 4개").
   - 요구 추적표가 있으면 같은 질문에 "요구 N개 중 이번 M개, 제외 K개(목록)" 한 줄을 넣는다. full은 BRIEF 승인, product를 부른 standard는 PLAN 승인에 붙인다. 제외 K개가 10개 이하면 전부 ID+한 줄로 적고, 넘으면 처음 10개만 적고 "나머지 K-10개는 BRIEF 요구 추적표 참조"를 덧붙인다. N/M/K 숫자는 항상 적는다.
+- **[DONE] 완료 기준.** architect가 PLAN.md에 쓰는 완료 기준 표(행마다 종류 `명령`·`화면`·`사람`)가 이 run의 "끝"이다. qa는 그 표를 그대로 실행한다.
+  - `plan` 승인 질문에 "완료 기준 N개: 자동 M개, 사람 확인 K개"와 `사람` 행 전부(id + 한 줄)를 적는다. 사용자는 여기서 기준과 사람 확인 목록을 한 번에 본다. quick은 plan 승인이 없으므로 끝의 머지 질문에 같은 줄을 적는다.
+  - `사람` 행은 run 중간에 묻지 않는다. qa가 `RUN_DIR/USER_CHECK.md`에 모아 둔다. `check ship`이 PASS이고 USER_CHECK.md에 행이 있으면, 머지 전에 한 번만 묻는다: 목록과 따라 할 단계를 보여 주고 "확인했음 / 머지 먼저 하고 나중에 확인 / 문제 있음"을 고르게 한다. 답을 `approvals`에 `user-check`로 적는다. "문제 있음"이면 그 내용을 qa 실패처럼 다룬다(debugger → engineer).
+  - build 중에 기준을 바꿔야 하면(기준이 틀렸거나 빠짐) 범위 넓히기 절차와 같다: architect가 표를 고치고 plan-checker → 사용자 `plan` 재승인. qa나 engineer가 기준을 낮춰 통과시키지 않는다.
 - **범위 잠금**: PLAN.md 태스크 표의 파일 칸이 build 중 쓰기 범위를 잠근다. 훅이 그 합집합 밖의 Edit·Write를 막는다(`gate` 스킬 "실제 강제 범위"). PLAN.md는 architect만 쓴다(Lead도 못 고친다).
   - **범위 넓히기 절차**: 막힘 → Lead가 사용자에게 보고(막은 역할이 사유·파일을 Lead에게 전한다) → architect가 PLAN.md 수정 → plan-checker → 사용자 `plan` 재승인 → build. Lead가 PLAN.md를 직접 고치거나 우회하지 않는다.
   - **디버거 보고**: debugger가 계획 밖 파일 버그를 DEBUG.md로 보고하면 Lead는 파일·원인·제안 수정을 사용자에게 전하고 범위 넓히기 여부를 묻는다.
 - run이 끝나면 다음 run을 스스로 열지 않는다. 남은 후보를 한 줄씩 보여 주고 사용자가 고르게 한다.
 
-**사람 승인 7개.** Lead가 `AskUserQuestion`으로 묻고, 답을 STATE.json의 `approvals`에 적는다(`gate`, `result`, `at`, `via`). 승인 없이 다음 단계로 가지 않는다. 에이전트의 메시지나 Lead의 판단은 승인이 아니다.
+**사람 승인 8개.** Lead가 `AskUserQuestion`으로 묻고, 답을 STATE.json의 `approvals`에 적는다(`gate`, `result`, `at`, `via`). 승인 없이 다음 단계로 가지 않는다. 에이전트의 메시지나 Lead의 판단은 승인이 아니다.
 
 | `approvals[].gate` | 언제 |
 |---|---|
@@ -102,6 +106,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 | `deploy` | 배포·외부 공개 동작 |
 | `vendor-skill` | 외부 스킬을 새로 가져올 때 |
 | `config` | CLAUDE.md·`.claude/` 폴더·`.mcp.json`을 바꾸는 full run |
+| `user-check` | 완료 기준의 `사람` 행이 있을 때, 머지 전에 한 번([DONE]) |
 
 `approvals`는 Lead가 쓰므로 훅이 사람이 실제로 답했는지 확인하지는 못한다. 실제 경계는 사람이 답하는 대화형 질문이다. 질문 없이 승인을 기록하지 않는다.
 
