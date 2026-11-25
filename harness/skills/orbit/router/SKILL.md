@@ -32,7 +32,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 | 트랙 | 언제 | 순서 |
 |---|---|---|
-| quick | 버그 하나, 작은 수정, 파일 1~3개 | architect(간단 계획) → engineer(로드맵 갱신 포함) → qa → (배운 것이 있으면) engineer가 `docs/solutions/<주제>.md` 기록 (UI 수정이면 designer 시각 리뷰와 디자인 루프 추가). main 대비 문서만 바뀐 run은 qa를 생략할 수 있다: Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 done으로 쓴다 |
+| quick | 버그 하나, 작은 수정, 파일 1~3개 | architect(간단 계획) → engineer(로드맵 갱신 포함) → qa → (배운 것이 있으면) engineer가 `docs/solutions/<주제>.md` 기록 (UI 수정이면 designer 시각 리뷰와 디자인 루프 추가). main 대비 문서만 바뀐 run(하네스 agents·skills `.md` 포함, 판정 기준은 gate 스킬)은 qa를 생략할 수 있다: Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 done으로 쓴다 |
 | standard | 일반 기능 | (researcher) → architect ⇄ plan-checker → engineer ×N → reviewer(최대 2명) → qa → librarian. 프로필·작업에 따라 designer·data·devops 추가 |
 | full | 새 프로젝트, 큰 기능, 보안 민감(인증·결제·개인정보·외부 입력·토큰·에이전트 설정(H8 대상)) | 전체: (researcher) → product → designer/data(병렬) → architect ⇄ plan-checker → engineer ×N → reviewer 패널 → qa → security → devops(배포가 있을 때) → librarian |
 

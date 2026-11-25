@@ -35,7 +35,7 @@ Claude Code용 GUI 관제실. 설계서는 [SPEC.md](SPEC.md) — 확정된 결�
 
 ## 보안·검증 체크리스트 (Orbit 전용)
 
-역할 에이전트(security, qa, reviewer-rules, plan-checker)는 이 절도 확인한다.
+역할 에이전트(security, qa, reviewer-rules, plan-checker)는 이 절에서 이번 변경이 닿는 항목만 확인한다. 보안 항목은 변경이 새 위험(외부 입력 처리, 네트워크·토큰, 권한·capability, 설정 파일 쓰기)을 열 때만 본다. 아래 `qa:`·`plan-checker:` 줄은 이 한정과 상관없이 늘 따른다.
 
 - 서버가 `127.0.0.1`에만 바인딩하는가 (`0.0.0.0` 금지).
 - 토큰 검증이 모든 경로에 걸리는가, 비교가 상수 시간인가, 토큰이 로그·URL·화면에 찍히지 않는가.

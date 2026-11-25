@@ -254,9 +254,12 @@ function rawChanges(dir, a, b) {
   return out;
 }
 
-// quick 문서 전용 출고: main 대비 바뀐 파일이 모두 문서(에이전트 지시 문서 제외)면 VERIFY·COMMIT 대조 없이 출고한다.
+// quick 문서 전용 출고: main 대비 바뀐 파일이 모두 문서면 VERIFY·COMMIT 대조 없이 출고한다.
+// harness/ 아래에서는 harness/agents/·harness/skills/(vendor 제외)의 .md만 문서다. 그 밖의 harness/ 파일(hooks, commands 등)은 문서가 아니다.
+// 관문(harness/hooks/), 외부 스킬(harness/skills/vendor/), 매니페스트(.claude-plugin/), CLAUDE*.md, .claude/는 어디서든 문서가 아니다.
 const DOC = (f) =>
-  (/\.md$/.test(f) || /^docs\//.test(f) || /^CHANGELOG[^/]*$/.test(f)) && !/(^|\/)CLAUDE(\.local)?\.md$/i.test(f) && !/^harness\//i.test(f) && !/(^|\/)\.claude\//i.test(f);
+  (/^harness\/(agents|skills)\/.+\.md$/.test(f) || (!/^harness\//i.test(f) && (/\.md$/.test(f) || /^docs\//.test(f) || /^CHANGELOG[^/]*$/.test(f)))) && !/(^|\/)CLAUDE(\.local)?\.md$/i.test(f)
+  && !/^harness\/(hooks|skills\/vendor)\//i.test(f) && !/(^|\/)\.claude(-plugin)?\//i.test(f);
 // 기준점: T가 main에 아직 없으면 merge-base(main, T). 이미 --no-ff로 머지됐으면 T를 둘째 이후 부모로 가진 main의 first-parent 머지 M을 찾아 merge-base(M^1, T). 못 찾으면(ff·squash 등) null.
 function docBase(dir, T) {
   const main = rev(dir, 'main') ?? rev(dir, 'master');
