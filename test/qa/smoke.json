@@ -1,0 +1,18 @@
+{
+  "url": "http://localhost:1420/",
+  "width": 1400,
+  "height": 800,
+  "init": "test/qa/tauri-mock.js",
+  "steps": [
+    { "wait": ".grp-head" },
+    { "count": ".grp-head" },
+    { "eval": "document.querySelectorAll('.grp-head[aria-expanded=\"false\"]').forEach((b) => b.click()), 'opened'" },
+    { "wait": "button.sess" },
+    { "count": "button.sess" },
+    { "click": "button.sess" },
+    { "wait": 800 },
+    { "text": "#root" },
+    { "eval": "window.__ORBIT_MOCK__.calls.filter((c, i, a) => a.indexOf(c) === i)" },
+    { "shot": ".orbit/scratch/qa-smoke.png" }
+  ]
+}

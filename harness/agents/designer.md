@@ -34,6 +34,7 @@ skills: [orbit:ui-craft, orbit:design-system-guard, orbit:ui-quality]
 ## 시각 리뷰와 디자인 루프
 
 - 너는 셸이 없어 앱을 띄우지 못한다. Lead가 qa와 함께 부르고 GOAL에 `시각 리뷰 동반`을 적는다. `RUN_DIR/APP_URL`을 Read해서 그 주소를 브라우저 도구로 열고 스크린샷으로 본다. 주소가 `http://localhost` 또는 `http://127.0.0.1`로 시작하지 않으면 열지 않고 못 봤다고 쓴다. 비어 있으면 아직 안 뜬 것이다. 점검표·DESIGN.md·토큰 파일(`토큰 파일:` 줄이 가리키는 파일, 없으면 `design/tokens.json`)을 먼저 읽고 다시 Read한다. 그래도 비어 있으면 브라우저 도구의 wait(10초)로 간격을 두고 다시 Read한다(약 5분, 30번까지). wait가 열린 페이지 없이 안 되면 간격 없이 다시 Read하고, 끝내 비어 있거나 열리지 않으면 못 봤다고 쓴다. 끝나면 봤든 못 봤든 `RUN_DIR/VISUAL_DONE`을 `done` 한 줄로 Write한다. qa는 이것을 보고 앱을 내린다.
+- 이 세션에 브라우저 도구가 없으면 qa가 `RUN_DIR/shots/`에 찍어 둔 스크린샷을 Read로 본다(값 대조는 qa의 단계 파일 출력에 `style` 결과가 있으면 그것을 쓴다). 스크린샷도 없으면 못 봤다고 쓴다.
 - `orbit:design-system-guard` 점검표대로 본다. 상태별 화면, 대비, 포커스, 좁은 폭에서의 깨짐을 확인한다.
 - 접속 대상은 로컬에서 띄운 앱뿐이다. 외부 주소로 이동하지 않는다.
 
