@@ -288,6 +288,36 @@ function docsOnly(dir, T) {
   }
 }
 
+// git 쪽 강제: reference-transaction 훅(scripts/git-guard.mjs가 설치)이 main/master가 old → new로 바뀌기 직전에 묻는다.
+// 명령을 어떻게 썼든(대문자, 중첩 치환, update-ref, fetch refspec) 참조가 바뀌는 순간에 걸리므로 문자열 검사와 달리 모양에 속지 않는다.
+// 허용: 현재 run의 체크포인트를 통과했고, 들어오는 커밋이 검토한 커밋(VERIFY·SECURITY의 COMMIT)이거나 그 뒤 CHANGELOG*·docs/**만 바꾼 후손일 때.
+// 들어오는 커밋 = 머지 커밋이면 둘째 부모, 아니면 new 자신(fast-forward·직접 커밋). 사유(문자열) 또는 null.
+const ZERO = /^0+$/;
+export function refFailure(root, old, neu) {
+  if (!existsSync(join(root, '.orbit'))) return null; // 오르빗 프로젝트가 아니면 관여하지 않는다
+  if (ZERO.test(neu)) return '기본 브랜치를 지울 수 없음';
+  const fresh = ZERO.test(old);
+  try {
+    if (!fresh) gitOut(root, ['merge-base', '--is-ancestor', old, neu]);
+  } catch {
+    return '기본 브랜치를 되감거나 다른 줄기로 바꿀 수 없음(있던 커밋이 사라진다)';
+  }
+  const run = currentRun(root);
+  if (!run) return '활성 run 없음: 체크포인트를 통과한 run의 커밋만 기본 브랜치에 들어갈 수 있음';
+  let target = neu;
+  try {
+    const parents = gitOut(root, ['rev-parse', `${neu}^@`]).split('\n').filter(Boolean);
+    if (parents.length > 2) return '부모가 셋 이상인 머지는 받지 않음';
+    if (!fresh && parents.length === 2 && parents[0] === old) target = parents[1];
+  } catch {
+    return '들어오는 커밋을 읽을 수 없음';
+  }
+  if (run.track === 'quick' && docsOnly(root, target)) return null; // quick 문서 전용 출고와 같은 예외
+  const fails = SHIP[run.track].map((g) => gateFailure(run.dir, g)).filter(Boolean);
+  if (fails.length) return `체크포인트 미통과: ${fails.join('; ')}`;
+  return commitFailure(run, target, root);
+}
+
 // 셸 허용 모양: 줄바꿈·'('·리다이렉션·파이프·명령 치환·명령 연결 금지(H3).
 // Lead는 관문 확인, 읽기 전용 git, run 브랜치 조율, 읽기 명령, 고정 목록의 빌드·테스트(leadOk). gate CLI는 이 파일의 실제 경로(SELF)와 root의 harness/hooks 사본만 허용한다(아무 gate.mjs나 허용하면 .orbit/에 쓴 스크립트를 실행할 수 있다).
 const pathRx = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/(\\\\|\/)+/g, '[\\\\/]');
@@ -297,7 +327,9 @@ const SELF = pathRx(fileURLToPath(import.meta.url));
 const gatePath = (root) => `(?:${SELF}|${pathRx(join(root, 'harness/hooks/gate.mjs'))})`;
 // run 비용 집계 스크립트(읽기 전용: 세션 로그의 숫자만 센다). 관문 경로와 같은 두 곳만 허용하고 인자는 --run <id>·--all·--json만 받는다.
 const costPath = (root) => `(?:${pathRx(join(HERE, '..', 'scripts', 'run-cost.mjs'))}|${pathRx(join(root, 'harness/scripts/run-cost.mjs'))})`;
-const costShell = (root) => new RegExp(String.raw`^[ \t]*node[ \t]+["']?${costPath(root)}["']?(?:[ \t]+(?:--run[ \t]+[\w.-]+|--all|--json))*[ \t]*$`);
+const mapPath = (root) => `(?:${pathRx(join(HERE, '..', 'scripts', 'codemap.mjs'))}|${pathRx(join(root, 'harness/scripts/codemap.mjs'))})`;
+// 코드 지도 스크립트(.orbit/CODEMAP.md만 쓴다)는 인자 없이 또는 --write로만.
+const costShell = (root) => new RegExp(String.raw`^[ \t]*node[ \t]+["']?(?:${costPath(root)}["']?(?:[ \t]+(?:--run[ \t]+[\w.-]+|--all|--json))*|${mapPath(root)}["']?(?:[ \t]+--write)?)[ \t]*$`);
 const ARGS = String.raw`[^;&|<>\`$\r\n(]*$`;
 const leadShell = (g) => new RegExp(String.raw`^\s*(node ["']?${g}["']? check\b|git (status|log|diff|show|grep|ls-files|worktree list|switch|merge)\b|git branch(\s+--show-current)?\s*$)` + ARGS);
 const librarianShell = (g) => new RegExp(String.raw`^\s*(node ["']?${g}["']? check\b|git (add|commit|switch|merge|status|log|diff|show|grep|ls-files)\b)` + ARGS);
@@ -584,7 +616,7 @@ export function decide(p, root = ROOT) {
     }
     const g = gatePath(root);
     if (isLead && !leadOk(cmd, g, root))
-      return `Lead는 관문 확인(node ${fileURLToPath(import.meta.url)} check … 또는 node ${join(root, 'harness/hooks/gate.mjs')} check …)과 git status/log/diff/show/grep/ls-files/branch(목록·--show-current만)/switch/merge, 읽기(ls/cat/head/tail/wc/pwd/grep/find), 옵션 없는 빌드·테스트(npm/pnpm/yarn test·run build·lint, cargo test/build/check, pytest, go test, node --test <경로>), run 비용 보기(node <플러그인>/scripts/run-cost.mjs)만 직접 실행(개행·\\·{} 불가). 나머지는 서브에이전트에게 맡길 것`;
+      return `Lead는 관문 확인(node ${fileURLToPath(import.meta.url)} check … 또는 node ${join(root, 'harness/hooks/gate.mjs')} check …)과 git status/log/diff/show/grep/ls-files/branch(목록·--show-current만)/switch/merge, 읽기(ls/cat/head/tail/wc/pwd/grep/find), 옵션 없는 빌드·테스트(npm/pnpm/yarn test·run build·lint, cargo test/build/check, pytest, go test, node --test <경로>), run 비용 보기·코드 지도(node <플러그인>/scripts/run-cost.mjs · codemap.mjs --write)만 직접 실행(개행·\\·{} 불가). 나머지는 서브에이전트에게 맡길 것`;
     if (!isLead && !FREE_SHELL.includes(role) && !shellOk(cmd, role === 'librarian' ? [librarianShell(g)] : [READ_SHELL, ...(role === 'plan-checker' ? PLAN_CHECKER_SHELL : [])]))
       return `${p.agent_type ?? '이 에이전트'}의 셸은 ${role === 'librarian' ? '관문 확인과 git add/commit/switch/merge/status/log/diff/show/grep/ls-files만 허용(LIBRARIAN_SHELL)' : `git status/log/diff/show/grep/ls-files만 허용(READ_SHELL${role === 'plan-checker' ? ', grep, claude plugin validate' : ''})`}. 리다이렉션·파이프·다른 명령은 차단`;
     // N4-S·N2-b: 명령 안의 git 호출마다 하위명령 + 인자를 모은다. git이 없는 명령(빌드·테스트)에서는 git을 실행하지 않는다.
@@ -600,6 +632,11 @@ export function decide(p, root = ROOT) {
       const bad = at === null || /^(main|master)$/.test(branchOf(at)) ? subs.find((s) => !MAIN_READ.test(s)) : undefined;
       if (bad) return `main/master 위에서는 git 읽기·다른 브랜치로 가기·관문을 통과한 merge만 허용 (N2-b): ${bad.split(/\s/)[0]}`;
     }
+    // git 쪽 강제(reference-transaction 훅)를 끄거나 비껴가는 모양. 훅은 CLAUDECODE가 있는 명령만 막으므로 그 변수를 건드리는 것도 같다.
+    if (/CLAUDECODE|hooksPath|reference-transaction|git-guard\.mjs["']?\s+(?!status\b)/i.test(cmd) || /\benv\s+(-\S*[iu]|--ignore-environment|--unset)/.test(cmd))
+      return 'git 쪽 강제(훅)를 끄거나 비껴가는 명령(CLAUDECODE·hooksPath·reference-transaction·env -i/-u·git-guard 설치·제거)은 셸에서 쓸 수 없음 (사람이 Claude 밖에서 한다)';
+    if (/\.git[\\/]+hooks/i.test(cmd) && !shellOk(cmd, [inspectShell(g)]))
+      return '.git/hooks를 가리키는 셸 명령은 읽기(ls, cat, grep 등) 한 줄만 허용';
     // S13: 모든 역할 공통. 문자열 검사라 우회 가능(gate 스킬 참조).
     if (/disableAllHooks|ORBIT_GATE/i.test(cmd)) return '관문을 끄는 설정(disableAllHooks·ORBIT_GATE)은 셸에서 쓸 수 없음';
     if (/gate\.mjs|hooks\.json|\.claude-plugin|\.claude[\\/]+settings|settings\.local\.json/i.test(cmd) && !shellOk(cmd, [inspectShell(g)]))
@@ -610,6 +647,19 @@ export function decide(p, root = ROOT) {
 }
 
 function cli(args) {
+  if (args[0] === 'ref') {
+    let code = 0;
+    for (const line of readFileSync(0, 'utf8').split('\n')) {
+      const [old, neu, ref] = line.trim().split(/\s+/);
+      if (!/^refs\/heads\/(main|master)$/.test(ref ?? '')) continue;
+      const why = refFailure(ROOT, old, neu);
+      if (why) {
+        console.error(`[orbit gate] ${ref}를 바꿀 수 없음 — ${why}. 머지 도중이었다면 git merge --abort로 되돌린다.`);
+        code = 1;
+      }
+    }
+    return code;
+  }
   if (args[0] !== 'check') {
     console.error('usage: gate.mjs check [plan|review|verify|security|ship]');
     return 64;
