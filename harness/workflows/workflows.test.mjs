@@ -259,3 +259,17 @@ test('plan 점검: 반영 뒤 검사가 실패하면 기존 되돌림 한도 안
   assert.equal(result.loops, 1);
   assert.equal(count(calls, 'challenger'), 2, '점검은 다시 돌지 않는다');
 });
+
+test('run: 같은 웨이브에 낀 librarian 태스크는 맨 뒤에 혼자 돌고, orbit: 접두어가 붙은 이름도 받는다', async () => {
+  const order = [];
+  const types = [];
+  await runScript('./run.mjs', runArgs({ phases: ['build', 'review'], tasks: [{ id: 'T1', wave: 1, role: 'orbit:engineer', tier: '보통' }, { id: 'T4', wave: 1, role: 'librarian', tier: '가벼움' }], reviewers: ['orbit:reviewer-correctness'] }), async (c) => {
+    order.push('start ' + c.label);
+    types.push(c.role);
+    await new Promise((r) => setTimeout(r, 5));
+    order.push('end ' + c.label);
+    return OK;
+  });
+  assert.ok(order.indexOf('start librarian T4') > order.indexOf('end engineer T1'), order.join(' / '));
+  assert.ok(types.includes('reviewer-correctness') && !types.some((t) => t.startsWith('orbit:')), types.join(' '));
+});

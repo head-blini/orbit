@@ -342,9 +342,15 @@ const READ_SHELL = new RegExp(String.raw`^\s*git (status|log|diff|show|grep|ls-f
 const PLAN_CHECKER_SHELL = [new RegExp(String.raw`^\s*grep\b` + ARGS), /^\s*claude plugin validate [^\s;&|<>`$\r\n(]+\s*$/]; // 2.8-2
 const WRITE_OPT = /\s(--out|--forc|--disc|--open|-[fCBD]\b)/; // git이 파일을 쓰거나 브랜치를 옮기거나 작업 트리 변경을 버리거나 프로그램을 여는 옵션(줄여 쓴 긴 옵션 포함)
 const CLUSTER_OPT = /^\s*git (switch|merge|add|commit|branch)\b.*\s-[a-zA-Z]*[fCBD][a-zA-Z]*\b|^\s*git grep\b.*\s-[a-zA-Z]*O/; // 묶어 쓴 짧은 옵션(-fC), grep -O<프로그램>
+// 따옴표 안의 | ; & < > ( 는 셸 구분자가 아니라 글자다(grep "a\|b", grep -E "a|b"가 이 때문에 122회 막혔다).
+// 안전한 따옴표 구간만 인정한다: 작은따옴표 구간 전체, 큰따옴표 구간은 $·백틱·\"가 없는 것(백슬래시는 정규식 글자 앞에서만).
+// 구간 밖에 따옴표나 백슬래시가 남으면(\" 로 짝을 어긋나게 하는 형태) 원문 그대로 돌려줘 예전처럼 엄격하게 본다.
+const QSPAN = /"(?:[^"\\$`\r\n]|\\[|().+?{}[\]^*\\sSdDwWbB])*"|'[^'\r\n]*'/g;
+export const flat = (cmd) => (/["'\\]/.test(cmd.replace(QSPAN, '')) ? cmd : cmd.replace(QSPAN, (m) => m.replace(/[;&|<>(]/g, '_')));
 const shellOk = (cmd, res) => {
   const bare = cmd.replace(/["']/g, ''); // 따옴표로 감싼 옵션("--output=…")도 같은 옵션이다
-  return res.some((re) => re.test(cmd)) && !(/^\s*git\b/.test(cmd) && (WRITE_OPT.test(bare) || CLUSTER_OPT.test(bare)));
+  const f = flat(cmd);
+  return res.some((re) => re.test(f)) && !(/^\s*git\b/.test(cmd) && (WRITE_OPT.test(bare) || CLUSTER_OPT.test(bare)));
 };
 
 // Lead 읽기·빌드·테스트. 셸은 공백·탭으로 단어를, 개행으로 명령을 가른다. 아래 정규식은 그 구분자만 쓴다.
@@ -371,6 +377,8 @@ const readOk = (cmd) => {
     && !READ_BAD.test(bare)
     && bare.trim().split(/[ \t]+/).every((t) => !t.startsWith('-') || OPT_TOKEN.test(t));
 };
+// 읽기 전용 역할·librarian의 읽기 명령(ls·cat·head·tail·wc·pwd·grep·find). 이 역할들은 Read 도구로 같은 파일을 이미 읽을 수 있다.
+const readOkQ = (cmd) => !BAD_CHAR.test(cmd) && readOk(flat(cmd));
 const runOk = (cmd) => LEAD_RUN.test(cmd) && !RUN_BAD.test(cmd);
 const leadOk = (cmd, g, root) => shellSafe(cmd, g) && (shellOk(cmd, [leadShell(g)]) || readOk(cmd) || runOk(cmd) || costShell(root).test(cmd)); // shellSafe는 세 형태 모두에 걸린다
 
@@ -399,7 +407,7 @@ const FORCE_MOVE = new RegExp(
   `${GIT}(-\\S+\\s+)*(branch\\b[^;&|\\n]*\\s(-[a-zA-Z]*[fMmCc]|--force|--move|--copy)(?![\\w-])|switch\\b[^;&|\\n]*\\s(-[a-zA-Z]*C[a-zA-Z]*|--force-c[a-z-]*)(?![\\w-])|checkout\\b[^;&|\\n]*\\s-[a-zA-Z]*B[a-zA-Z]*\\b)`,
 );
 // 위치 변경. 원문 전체에 적용한다(메시지 속 단어도 막힌다: 메시지는 -F <파일>). i: PowerShell은 대소문자를 가리지 않는다. -C(대문자만)는 -c(설정)와 구분한다.
-const locates = (c) => /\b(cd|pushd|chdir|sl|Set-Location|Push-Location)\b|--git-dir|--work-tree|\bGIT_(DIR|WORK_TREE)\b/i.test(c) || /\s-C\s/.test(c);
+const locates = (c) => /\b(cd|pushd|chdir|sl|Set-Location|Push-Location)\b|--git-dir|--work-tree|\bGIT_(DIR|WORK_TREE)\b/i.test(c) || /\s-C\s/.test(c.replace(/\btar\b[^;&|\r\n]*/g, '')); // tar -C <폴더>는 풀 위치일 뿐 git이 도는 위치를 바꾸지 않는다
 const moves = (c) => /\b(switch|checkout)\b/.test(c) || locates(c);
 const PUBLISH = /\b(npm|pnpm|yarn)\s+(-\S+\s+)*publish\b|\bcargo\s+publish\b|\bgh\s+release\s+create\b|\b(vercel|netlify|firebase|wrangler|fly|flyctl)\b[^;&|\n]*\bdeploy\b|\bvercel\b[^;&|\n]*\s--prod\b/;
 const GH_MERGE = /\bgh(\.exe)?\s+pr\s+merge\b/;
@@ -619,8 +627,8 @@ export function decide(p, root = ROOT) {
     const g = gatePath(root);
     if (isLead && !leadOk(cmd, g, root))
       return `Lead는 관문 확인(node ${fileURLToPath(import.meta.url)} check … 또는 node ${join(root, 'harness/hooks/gate.mjs')} check …)과 git status/log/diff/show/grep/ls-files/branch(목록·--show-current만)/switch/merge, 읽기(ls/cat/head/tail/wc/pwd/grep/find), 옵션 없는 빌드·테스트(npm/pnpm/yarn test·run build·lint, cargo test/build/check, pytest, go test, node --test <경로>), run 비용 보기·코드 지도(node <플러그인>/scripts/run-cost.mjs · codemap.mjs --write)만 직접 실행(개행·\\·{} 불가). 나머지는 서브에이전트에게 맡길 것`;
-    if (!isLead && !FREE_SHELL.includes(role) && !shellOk(cmd, role === 'librarian' ? [librarianShell(g)] : [READ_SHELL, ...(role === 'plan-checker' ? PLAN_CHECKER_SHELL : [])]))
-      return `${p.agent_type ?? '이 에이전트'}의 셸은 ${role === 'librarian' ? '관문 확인과 git add/commit/switch/merge/status/log/diff/show/grep/ls-files만 허용(LIBRARIAN_SHELL)' : `git status/log/diff/show/grep/ls-files만 허용(READ_SHELL${role === 'plan-checker' ? ', grep, claude plugin validate' : ''})`}. 리다이렉션·파이프·다른 명령은 차단`;
+    if (!isLead && !FREE_SHELL.includes(role) && !readOkQ(cmd) && !shellOk(cmd, role === 'librarian' ? [librarianShell(g)] : [READ_SHELL, ...(role === 'plan-checker' ? PLAN_CHECKER_SHELL : [])]))
+      return `${p.agent_type ?? '이 에이전트'}의 셸은 ${role === 'librarian' ? '관문 확인과 git add/commit/switch/merge/status/log/diff/show/grep/ls-files만 허용(LIBRARIAN_SHELL)' : `git status/log/diff/show/grep/ls-files와 읽기(ls/cat/head/tail/wc/grep/find)만 허용(READ_SHELL${role === 'plan-checker' ? ', claude plugin validate' : ''})`}. 한 번에 명령 하나. 따옴표 밖의 리다이렉션·파이프·연결(; &&)은 차단`;
     // N4-S·N2-b: 명령 안의 git 호출마다 하위명령 + 인자를 모은다. git이 없는 명령(빌드·테스트)에서는 git을 실행하지 않는다.
     const subs = [...cmd.matchAll(GIT_INV)].map((m) => m.at(-1).trim());
     if (subs.some((s) => /^config\b/.test(s) && !CONFIG_READ.test(s)))

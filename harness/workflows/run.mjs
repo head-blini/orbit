@@ -36,6 +36,8 @@ const base = (role, tier) =>
 const pick = (role, { tier, attempt = 0 } = {}) => A.models?.[role] ?? up(base(role, tier), attempt)
 // 추론 강도: 기계적인 일은 낮게, 되돌아온 일과 원인 조사는 높게.
 const effort = (role, { tier, attempt = 0 } = {}) => (role === 'debugger' || attempt > 0 ? 'high' : tier === '가벼움' ? 'low' : undefined)
+const bareRole = (r) => String(r).replace(/^orbit:/, '')
+if (Array.isArray(A.reviewers)) A.reviewers = A.reviewers.map(bareRole)
 const opts = (role, label, phaseTitle, schema, ctx = {}) => {
   const e = effort(role, ctx)
   return { agentType: `orbit:${role}`, label, phase: phaseTitle, schema, model: pick(role, ctx), ...(e ? { effort: e } : {}) }
@@ -114,7 +116,9 @@ const stop = (why) => {
 // ---- 구현: 웨이브 순서대로, 같은 웨이브는 한꺼번에 ----
 if (PHASES.includes('build')) {
   phase('구현')
-  const tasks = A.tasks ?? []
+  const tasks = (A.tasks ?? []).map((t) => ({ ...t, role: t.role ? bareRole(t.role) : t.role }))
+  const lastWave = Math.max(0, ...tasks.map((t) => t.wave))
+  for (const t of tasks) if (t.role === 'librarian' && tasks.some((o) => o !== t && o.wave === t.wave)) t.wave = lastWave + 1
   const waves = [...new Set(tasks.map((t) => t.wave))].sort((a, b) => a - b)
   const done = []
   for (const w of waves) {
