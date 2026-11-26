@@ -49,13 +49,13 @@ test('plan: 한 번에 통과하면 architect 1 · plan-checker 1, 요약을 돌
   assert.match(calls[1].prompt, /WRITE: \/p\/\.orbit\/runs\/r1\/PLAN_CHECK\.md/);
 });
 
-test('plan: 실패하면 설계로 되돌리고, 되돌릴 때마다 모델을 한 등급 올린다', async () => {
+test('plan: 실패하면 설계로 되돌리고, 되돌릴 때마다 모델을 한 등급 올리되 opus까지만', async () => {
   let n = 0;
   const { result, calls } = await runScript('./plan.mjs', planArgs(), (c) => (c.role === 'architect' ? PLAN : ++n < 3 ? FAIL : PASS));
   assert.equal(result.verdict, 'PASS');
   assert.equal(result.loops, 2);
-  assert.deepEqual(calls.filter((c) => c.role === 'architect').map((c) => c.model), ['opus', 'fable', 'fable']);
-  assert.deepEqual(calls.filter((c) => c.role === 'plan-checker').map((c) => c.model), ['sonnet', 'opus', 'fable']);
+  assert.deepEqual(calls.filter((c) => c.role === 'architect').map((c) => c.model), ['opus', 'opus', 'opus']);
+  assert.deepEqual(calls.filter((c) => c.role === 'plan-checker').map((c) => c.model), ['sonnet', 'opus', 'opus']);
   assert.match(calls[2].prompt, /PLAN_CHECK\.md가 지적한 실패 항목만 Edit로/);
 });
 
@@ -79,7 +79,7 @@ test('plan: 결과 파일을 안 쓰면 한 번 더 시키고, 그래도 안 쓰
 
 test('plan: 트랙과 사용자 고정이 모델을 정한다', async () => {
   const models = async (args) => (await runScript('./plan.mjs', planArgs(args), (c) => (c.role === 'architect' ? PLAN : c.role === 'challenger' ? { findings: [] } : PASS))).calls.filter((c) => c.role !== 'challenger').map((c) => c.model);
-  assert.deepEqual(await models({ track: 'quick' }), ['sonnet', 'sonnet']);
+  assert.deepEqual(await models({ track: 'standard' }), ['opus', 'sonnet']);
   assert.deepEqual(await models({ track: 'full' }), ['fable', 'opus']);
   assert.deepEqual(await models({ models: { architect: 'haiku' } }), ['haiku', 'sonnet']);
 });
