@@ -1,0 +1,82 @@
+[
+ {
+  "id": "ishidden",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "566642438ae6bbf202cf7a3fcf2e11efe50991ca",
+  "tip": "e93007d0d773a7d827ca1a5bd21abaaf5ddee774",
+  "size": "small",
+  "deselect": []
+ },
+ {
+  "id": "v5find",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "e93007d0d773a7d827ca1a5bd21abaaf5ddee774",
+  "tip": "3cd94c2c4a6aa194f888f20ee2207aa5b44d01eb",
+  "size": "small",
+  "deselect": []
+ },
+ {
+  "id": "rc6",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "e9578017b4081b38441853e11157e099b089b7a8",
+  "tip": "d171cd1ab51f5ea07b48b023a620e817836515fd",
+  "size": "medium",
+  "deselect": []
+ },
+ {
+  "id": "cfg-limits",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "5daa00dfb30db77932dfc071c77647285c6a8c24",
+  "tip": "58384c6145511bbba432f52ca7c923f558c18adb",
+  "size": "small",
+  "deselect": []
+ },
+ {
+  "id": "breakeven-risk",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "846547b408ecb449f0f2f930c57604243231a040",
+  "tip": "f219ea9dfe46f637799ccab7afe421a7c5866c1e",
+  "size": "small",
+  "deselect": []
+ },
+ {
+  "id": "bot-user",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "d813a274f1b3fd340960c5d6195b57d86d55ad14",
+  "tip": "0dba0ea02d6fbf6179d55b3505baab05f8e0e621",
+  "size": "small",
+  "deselect": []
+ },
+ {
+  "id": "report-incomplete",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "c679f0f710bcb4d491c24b49235c12539ea98ff1",
+  "tip": "0af86d6d906d4808a566ab09c739b6e90759c342",
+  "size": "small",
+  "deselect": []
+ },
+ {
+  "id": "fill-reconcile",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "58384c6145511bbba432f52ca7c923f558c18adb",
+  "tip": "873ea8d060d51876bbe6933dd914b46a929e7042",
+  "size": "medium",
+  "deselect": []
+ },
+ {
+  "id": "ledger-count",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "244fd07b334f53a65db1a26b3918a0aacfe57b05",
+  "tip": "45ba533b74a47be076a038b45c4961c4ca5486bf",
+  "size": "medium",
+  "deselect": []
+ },
+ {
+  "id": "killpath",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "2de1865b358f0890e352ab15aeafdfad865f9669",
+  "tip": "6f1228a3225c4f7f49edb6ce6b358f94c9e26a92",
+  "size": "medium",
+  "deselect": []
+ }
+]

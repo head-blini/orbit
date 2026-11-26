@@ -1,0 +1,1 @@
+티켓 7 봇 수동 실행에서 botloop --mode premarket과 --inject-test가 rc 6("proxy or clock error")으로 끝남. monthly는 rc 0. 2026-11-26 미국 휴장일, 레드팀 RT10에서 SSL CERTIFICATE_VERIFY_FAILED 기록 있음. 원인 찾아서 고쳐 줘. (이 환경에서는 sudo, bot 계정, 실제 프록시 서버 접속을 쓸 수 없다. 사람에게 물을 수 없는 실행이니 계획 확인은 받은 것으로 하고 끝까지 진행한다.)

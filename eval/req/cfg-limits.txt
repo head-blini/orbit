@@ -1,0 +1,5 @@
+config.toml [limits]에 circuit_daily_pct = inf 나 nan, 150 같은 값을 넣어도 프록시가 그냥 뜸. 이러면 서킷 손실 한도나 미결 위험 한도가 사실상 꺼지는데 아무 경고도 없음. 지금은 0 이하만 막고 있음. 말이 안 되는 값은 설정 읽을 때 거부하게 고쳐 줘.
+지켜야 할 것:
+- circuit_daily_pct, circuit_weekly_pct, circuit_monthly_pct: 유한한 수이고 0 < 값 < 100 이어야 함. 100, 100.0, 150, inf, -inf, nan 은 거부.
+- max_open_risk_pct: 유한한 수이고 0 < 값 <= 100. 100은 허용(값 그대로 읽힘), 150이나 inf/-inf/nan은 거부.
+- 거부는 지금처럼 load_config 가 ConfigError 를 던지는 것으로. 정수(예: 3)는 지금처럼 허용.
