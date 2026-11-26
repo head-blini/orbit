@@ -172,7 +172,7 @@ test('run: 검증 실패 → 원인 조사 → 실패한 행부터 재검증, se
   assert.equal(count(calls, 'qa'), 2);
   assert.equal(count(calls, 'security'), 2);
   const dbg = calls.find((c) => c.role === 'debugger');
-  assert.deepEqual([dbg.model, dbg.effort], ['fable', 'high']);
+  assert.deepEqual([dbg.model, dbg.effort], ['opus', 'high']);
   assert.match(calls.filter((c) => c.role === 'qa')[1].prompt, /앞서 실패한 행\(C2 버튼 글자 다름\)을 먼저/);
   assert.equal(calls.find((c) => c.label === 'reviewer-rules').model, 'opus', 'full 트랙은 리뷰어 전원 어려움 등급');
 });
@@ -216,7 +216,7 @@ const F = (change, size, o = {}) => ({ change, basis: '요청 2번째 문장, sr
 const challengeReply = (found) => (c) => (c.role === 'architect' ? PLAN : c.role === 'plan-checker' ? PASS : { findings: found[c.label] ?? [] });
 
 test('plan 점검: 줄이는 지적만 반영하고 늘리는 지적은 제안으로만, 한 번만 돈다', async () => {
-  const { result, calls } = await runScript('./plan.mjs', planArgs(), challengeReply({
+  const { result, calls } = await runScript('./plan.mjs', planArgs({ challenge: true }), challengeReply({
     '점검: 빠진 것': [F('저장 실패 때 알림 추가', '늘어남'), F('C2 확인 방법을 테스트로', '같음')],
     '점검: 덜어낼 것': [F('T2와 T3를 합친다', '줄어듦'), F('설정 옵션 제거', '줄어듦'), F('근거 없음', '줄어듦', { basis: ' ' }), F('추측', '줄어듦', { confidence: '낮음' })],
   }));
@@ -231,10 +231,10 @@ test('plan 점검: 줄이는 지적만 반영하고 늘리는 지적은 제안�
 });
 
 test('plan 점검: 지적이 없으면 계획을 건드리지 않고, 반영은 3개까지', async () => {
-  const none = await runScript('./plan.mjs', planArgs(), challengeReply({}));
+  const none = await runScript('./plan.mjs', planArgs({ challenge: true }), challengeReply({}));
   assert.deepEqual(none.calls.map((c) => c.role), ['architect', 'plan-checker', 'challenger', 'challenger']);
   assert.deepEqual(none.result.challenge, { applied: [], suggestions: [] });
-  const many = await runScript('./plan.mjs', planArgs(), challengeReply({
+  const many = await runScript('./plan.mjs', planArgs({ challenge: true }), challengeReply({
     '점검: 빠진 것': [F('a', '같음'), F('b', '같음'), F('c', '같음'), F('넘침', '같음')],
     '점검: 덜어낼 것': [F('d', '줄어듦'), F('e', '줄어듦'), F('f', '줄어듦')],
   }));
@@ -243,14 +243,14 @@ test('plan 점검: 지적이 없으면 계획을 건드리지 않고, 반영은 
 
 test('plan 점검: quick, 꺼짐, 계획 검사 실패에서는 돌지 않는다', async () => {
   const roles = async (args, reply) => (await runScript('./plan.mjs', planArgs(args), reply)).calls.map((c) => c.role);
-  assert.equal((await roles({ track: 'quick' }, challengeReply({}))).includes('challenger'), false);
-  assert.equal((await roles({ challenge: false }, challengeReply({}))).includes('challenger'), false);
-  assert.equal((await roles({ maxLoops: 0 }, (c) => (c.role === 'architect' ? PLAN : FAIL))).includes('challenger'), false);
+  assert.equal((await roles({ track: 'quick', challenge: true }, challengeReply({}))).includes('challenger'), false);
+  assert.equal((await roles({}, challengeReply({}))).includes('challenger'), false);
+  assert.equal((await roles({ maxLoops: 0, challenge: true }, (c) => (c.role === 'architect' ? PLAN : FAIL))).includes('challenger'), false);
 });
 
 test('plan 점검: 반영 뒤 검사가 실패하면 기존 되돌림 한도 안에서 고친다', async () => {
   let checks = 0;
-  const { result, calls } = await runScript('./plan.mjs', planArgs(), (c) => {
+  const { result, calls } = await runScript('./plan.mjs', planArgs({ challenge: true }), (c) => {
     if (c.role === 'architect') return PLAN;
     if (c.role === 'challenger') return { findings: c.label.includes('덜어낼') ? [F('옵션 제거', '줄어듦')] : [] };
     return ++checks === 2 ? FAIL : PASS;
