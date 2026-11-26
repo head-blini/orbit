@@ -193,7 +193,7 @@ test('run: 보안 차단 → 수정 → qa와 security 다시, 한도에서 멈�
   assert.match(b.result.stopped, /보안 차단 되돌림 한도\(0회\)/);
 });
 
-test('run: phases로 일부만 돌리고, 리뷰어가 없으면 리뷰를 건너뛴다(직행)', async () => {
+test('run: phases로 일부만 돌리고, 리뷰어가 없으면 리뷰를 건너뛴다(quick)', async () => {
   const a = await runScript('./run.mjs', runArgs({ phases: ['build'] }), happy);
   assert.equal(a.result.reached, 'build');
   assert.equal(count(a.calls, 'qa'), 0);

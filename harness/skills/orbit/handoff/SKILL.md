@@ -40,7 +40,7 @@ DONE WHEN: <끝났다고 볼 조건>
 | data | BRIEF.md, 스키마·마이그레이션 파일 | DATA.md(스키마 변경·마이그레이션 계획·롤백 방법) |
 | architect | BRIEF.md, DESIGN.md, DATA.md, RESEARCH.md, 코드 | PLAN.md |
 | plan-checker | BRIEF.md, BRIEF 요구 추적표가 가리키는 요구 문서 원문, DESIGN.md, DATA.md, PLAN.md | PLAN_CHECK.md |
-| engineer | PLAN.md의 자기 태스크 | 코드 + 커밋, 최종 메시지로 SUMMARY 내용 |
+| engineer | PLAN.md의 자기 태스크(quick은 GOAL의 요청 원문) | 코드 + 커밋, `tasks/<id>/SUMMARY.md` |
 | debugger | VERIFY.md의 실패, 코드 | 수정 + DEBUG.md |
 | reviewer-correctness · reviewer-tests | PLAN.md, run 브랜치 diff | `reviews/<역할>.md`(Lead가 REVIEW.md로 병합), 최종 메시지는 경로와 차단 요약 |
 | reviewer-maintainability · reviewer-rules | PLAN.md, run 브랜치 diff | Write 없음. 최종 메시지로 반환(Lead가 REVIEW.md로 병합). 30줄을 넘으면 차단·수정 권고부터, 남은 참고는 건수만 |
@@ -52,7 +52,7 @@ DONE WHEN: <끝났다고 볼 조건>
 | lead | 모든 산출물 | STATE.json, REVIEW.md, `.orbit/current`, 시각 리뷰·디자인 루프 회차마다 `APP_URL`·`VISUAL_DONE` 초기화, 리뷰 전 correctness·tests의 `reviews/<역할>.md` 비우기 |
 
 - 역할별 쓰기 주체는 관문이 강제한다. PLAN_CHECK.md는 plan-checker, VERIFY.md는 qa, SECURITY.md는 security, profile.json은 researcher만 쓴다. team.yaml은 어떤 에이전트도 못 쓴다.
-- engineer는 파일 대신 **최종 메시지**로 결과를 돌려준다(worktree에서는 RUN_DIR에 쓸 수 없을 수 있다). Lead가 받아서 `tasks/<task>/SUMMARY.md`로 저장한다. 내용은 고치지 않고 그대로 옮긴다. reviewer-correctness·reviewer-tests는 상세를 `reviews/<역할>.md`에 쓰고, 나머지 reviewer는 최종 메시지로 돌려준다. Lead가 그 파일과 메시지를 gate 스킬의 병합 규칙으로 REVIEW.md에 합친다.
+- engineer는 WRITE 경로(`tasks/<task>/SUMMARY.md`)에 직접 쓴다. 쓰기가 막혔을 때만 최종 메시지로 내고 Lead가 그대로 옮긴다. reviewer-correctness·reviewer-tests는 상세를 `reviews/<역할>.md`에 쓰고, 나머지 reviewer는 최종 메시지로 돌려준다. Lead가 그 파일과 메시지를 gate 스킬의 병합 규칙으로 REVIEW.md에 합친다.
 - 판정이 필요한 산출물(PLAN_CHECK, REVIEW, VERIFY, SECURITY)은 마지막 줄을 `VERDICT: PASS` 또는 `VERDICT: FAIL`로 끝낸다. 관문 스크립트가 이 줄을 읽는다.
 
 ## 산출물 최소 형식

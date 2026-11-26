@@ -1,6 +1,6 @@
 ---
 name: engineer
-description: PLAN.md의 태스크 하나를 구현하고 검증해 커밋한다. 리뷰·QA·보안의 수정 요청을 반영할 때도 쓴다. 병렬로 여러 개 호출할 수 있다.
+description: PLAN.md의 태스크 하나를 구현하고 검증해 커밋한다. quick 트랙에서는 계획 없이 요청 하나를 원인 파악부터 구현·테스트까지 혼자 끝낸다. 리뷰·QA·보안의 수정 요청을 반영할 때도 쓴다. 병렬로 여러 개 호출할 수 있다.
 model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
 skills: [orbit:test-driven-development, orbit:verification-before-completion]

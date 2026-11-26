@@ -12,14 +12,15 @@ export const meta = {
 const A = args ?? {}
 const D = A.runDir
 const TIERS = ['haiku', 'sonnet', 'opus', 'fable'] // 가벼움 · 보통 · 어려움 · 최상
-const up = (m, n) => TIERS[Math.min(TIERS.length - 1, Math.max(0, TIERS.indexOf(m)) + n)]
+// 최상(fable)은 사용량이 제한돼 있다: full 트랙의 architect만 쓰고, 나머지는 되돌아와도 opus가 끝이다.
+const up = (m, n, cap = 'opus') => TIERS[Math.min(TIERS.indexOf(cap), Math.max(0, TIERS.indexOf(m)) + n)]
 // 모델 고르기: 사용자가 team.yaml로 고정했으면 그 값. 아니면 트랙에 맞춘 기본에서, 되돌아올 때마다 한 등급 올린다.
 const BASE = {
-  architect: A.track === 'full' ? 'fable' : A.track === 'quick' ? 'sonnet' : 'opus',
+  architect: A.track === 'full' ? 'fable' : 'opus',
   'plan-checker': A.track === 'full' ? 'opus' : 'sonnet',
   challenger: 'opus',
 }
-const pick = (role, attempt = 0) => A.models?.[role] ?? up(BASE[role], attempt)
+const pick = (role, attempt = 0) => A.models?.[role] ?? up(BASE[role], attempt, role === 'architect' && A.track === 'full' ? 'fable' : 'opus')
 const handoff = (role, goal, read, write, done) =>
   [
     `RUN: ${A.run}   TRACK: ${A.track}`,
