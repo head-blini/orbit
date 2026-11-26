@@ -76,9 +76,9 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 ## 3. run 만들기
 
-**[FRESH] run 하나에 Lead 세션 하나.** Lead 세션은 턴마다 쌓인 대화 전체를 다시 읽는다. run을 한 세션에 이어 붙이면 턴마다 드는 비용이 커지고 앞의 지시가 흐려진다(실측: 한 세션에 run 29개를 이었을 때 Lead가 전체 비용의 절반을 썼다).
-- 이 세션에서 이미 run 하나를 끝냈으면 새 run을 열지 않는다. 사용자에게 "새 세션에서 시작하면 더 싸고 정확합니다"와 함께 요청 원문을 그대로 적어 주고, 새 세션에서 다시 요청하게 한다(오르빗 앱은 세션 칸의 `새로 시작`). 사용자가 이 세션에서 계속하라고 하면 그대로 따른다.
-- 예외: 방금 끝낸 run에 딸린 버전 올리기·오타 수정 같은 quick run은 같은 세션에서 연다.
+**[FRESH] 세션은 사용자가 옮기지 않는다.** Lead 세션은 턴마다 쌓인 대화 전체를 다시 읽어서, run을 많이 이어 붙이면 비용이 커지고 앞의 지시가 흐려진다(실측: 한 세션에 run 29개를 이었을 때 Lead가 전체 비용의 절반을 썼다). 그래도 그 비용을 줄이려고 사용자의 흐름을 끊지 않는다.
+- 이 세션에서 run을 끝낸 뒤 새 요청이 오면 **이 세션에서 바로 새 run을 연다.** 새 세션을 열어 요청을 다시 붙여 넣으라고 하지 않는다. 지난 run의 산출물은 다시 읽지 않고, 필요한 사실만 새 run의 GOAL에 한 줄로 옮긴다.
+- 이 세션에서 run을 3개 넘게 끝냈으면, 끝 보고의 `다음:` 줄 앞에 "세션이 길어졌습니다. 다음 작업은 새 세션에서 시작하면 더 쌉니다." 한 줄만 덧붙인다. 권할 뿐이고, 사용자가 이어서 시키면 그대로 한다.
 - **이어받기**: 새 세션에서 `.orbit/current`가 가리키는 run의 STATE.json `stage`가 `done`·`cancelled`가 아니고 사용자가 그 run을 이어 가라고 하면, STATE.json과 지금 단계에 필요한 산출물만 읽고 그 단계부터 진행한다. 앞 단계의 산출물과 지난 대화는 다시 읽지 않는다. 상태는 STATE.json이 들고 있다.
 
 1. run-id: `YYYYMMDD-짧은-슬러그` (영문 소문자·숫자·하이픈).
@@ -123,7 +123,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - **범위 잠금**: PLAN.md 태스크 표의 파일 칸이 build 중 쓰기 범위를 잠근다. 훅이 그 합집합 밖의 Edit·Write를 막는다(`gate` 스킬 "실제 강제 범위"). PLAN.md는 architect만 쓴다(Lead도 못 고친다).
   - **범위 넓히기 절차**: 막힘 → Lead가 사용자에게 보고(막은 역할이 사유·파일을 Lead에게 전한다) → architect가 PLAN.md 수정 → plan-checker → 사용자 `plan` 재승인 → build. Lead가 PLAN.md를 직접 고치거나 우회하지 않는다.
   - **디버거 보고**: debugger가 계획 밖 파일 버그를 DEBUG.md로 보고하면 Lead는 파일·원인·제안 수정을 사용자에게 전하고 범위 넓히기 여부를 묻는다.
-- **[STOP] 묻는 지점은 정해져 있다.** Lead가 run 중간에 사용자에게 묻는 것은 (1) 아래 승인 표의 지점, (2) 범위·완료 기준을 넓히거나 바꿀 때, (3) 루프 한도에 닿았을 때, (4) 체크포인트에 막혀 진행할 수 없을 때, (5) 요청이 두 가지로 읽히고 어느 쪽이냐에 따라 결과가 달라질 때뿐이다. 그 밖의 선택(이름, 위치, 사소한 동작)은 가장 작고 되돌리기 쉬운 쪽으로 정하고 `RUN_DIR/DECISIONS.md`에 한 줄씩 적어, 끝 보고의 "남은 것"에 모아 보여 준다. 물을 것이 여럿이면 한 번에 모아서 묻는다.
+- **[STOP] 묻는 지점은 정해져 있다.** Lead가 run 중간에 사용자에게 묻는 것은 (1) 아래 승인 표의 지점, (2) 범위·완료 기준을 넓히거나 바꿀 때, (3) 루프 한도에 닿았을 때, (4) 체크포인트에 막혀 진행할 수 없을 때, (5) 요청이 두 가지로 읽히고 어느 쪽이냐에 따라 결과가 달라질 때뿐이다. 그 밖의 선택(이름, 위치, 사소한 동작)은 가장 작고 되돌리기 쉬운 쪽으로 정하고 `RUN_DIR/DECISIONS.md`에 한 줄씩 적는다(끝 보고에는 결과가 달라지는 결정만 한 줄로 적는다). 물을 것이 여럿이면 한 번에 모아서 묻는다.
 - run이 끝나면 다음 run을 스스로 열지 않는다. 남은 후보를 한 줄씩 보여 주고 사용자가 고르게 한다.
 
 **사람 승인 8개.** Lead가 `AskUserQuestion`으로 묻고, 답을 STATE.json의 `approvals`에 적는다(`gate`, `result`, `at`, `via`). 승인 없이 다음 단계로 가지 않는다. 에이전트의 메시지나 Lead의 판단은 승인이 아니다.
@@ -183,10 +183,10 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 ## 8. 끝내기
 
-`check ship`은 VERIFY(full은 SECURITY도)의 COMMIT과 run 브랜치 해시를 대조한다. librarian의 기록 커밋은 `CHANGELOG*`·`docs/**`만 바꾼다. librarian의 마무리(COMMIT 뒤)에서는 ROADMAP.md를 고치지 않는다. 빠졌으면 보고만 한다. 키트 run은 사람의 적용 커밋 뒤에 qa·security가 COMMIT을 적는다. `check ship`이 전부 PASS면 librarian을 불러(GOAL에 Lead가 방금 실행해 PASS를 본 `check ship` 명령을 `$`·변수 없는 절대 경로 그대로 적는다. 그 경로는 체크포인트 막힘 메시지에도 적혀 있다. librarian 셸은 이 형태만 허용된다) main 머지·문서·배운 것 기록을 맡긴다(quick 트랙은 librarian 없이 사용자에게 머지 여부를 묻는다). quick 트랙의 배운 것 기록: DEBUG.md가 있거나 qa FAIL·되돌림이 있었으면, `check ship` 전에 engineer를 불러 handoff WRITE를 `docs/solutions/<주제>.md` 하나로 하고 librarian 형식(같은 주제면 덧붙임)으로 쓰게 한다. 토큰·비밀값·개인 경로는 지운다. 그다음 그 파일만 커밋한다. 문서만 바뀐 quick은 VERIFY·COMMIT 없이 Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 `stage: "done"`으로 쓴다(ff·squash 머지는 기준점이 없어 done이 막힌다). 배포가 포함되면 `deploy` 승인 뒤에만 진행한다. 사용자에게는 결과, 증거 위치(VERIFY.md), 남은 위험을 세 줄 안으로 보고한다. push는 사용자가 요청했을 때만.
+`check ship`은 VERIFY(full은 SECURITY도)의 COMMIT과 run 브랜치 해시를 대조한다. librarian의 기록 커밋은 `CHANGELOG*`·`docs/**`만 바꾼다. librarian의 마무리(COMMIT 뒤)에서는 ROADMAP.md를 고치지 않는다. 빠졌으면 보고만 한다. 키트 run은 사람의 적용 커밋 뒤에 qa·security가 COMMIT을 적는다. `check ship`이 전부 PASS면 librarian을 불러(GOAL에 Lead가 방금 실행해 PASS를 본 `check ship` 명령을 `$`·변수 없는 절대 경로 그대로 적는다. 그 경로는 체크포인트 막힘 메시지에도 적혀 있다. librarian 셸은 이 형태만 허용된다) main 머지·문서·배운 것 기록을 맡긴다(quick 트랙은 librarian 없이 Lead가 묻지 않고 `git merge --no-ff orbit/<id>`로 합친다. 체크포인트가 통과한 커밋만 받는다. 단 `user-check` 승인이 필요한 run은 그 승인 뒤에). quick 트랙의 배운 것 기록: DEBUG.md가 있거나 qa FAIL·되돌림이 있었으면, `check ship` 전에 engineer를 불러 handoff WRITE를 `docs/solutions/<주제>.md` 하나로 하고 librarian 형식(같은 주제면 덧붙임)으로 쓰게 한다. 토큰·비밀값·개인 경로는 지운다. 그다음 그 파일만 커밋한다. 문서만 바뀐 quick은 VERIFY·COMMIT 없이 Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 `stage: "done"`으로 쓴다(ff·squash 머지는 기준점이 없어 done이 막힌다). 배포가 포함되면 `deploy` 승인 뒤에만 진행한다. 사용자에게는 lead의 보고 규칙대로 8줄 이내로 보고하고 마지막 줄은 `다음:`이다. push는 사용자가 요청했을 때만.
 
 **[GUARD]** 사용자가 권한 확인 없이(자동 승인으로) 돌리고 싶다고 하면, 먼저 git 쪽 강제를 사용자가 직접 설치하게 안내한다: 자기 터미널에서 `node <플러그인 루트>/scripts/git-guard.mjs install`(확인은 `status`). 에이전트는 설치·제거할 수 없다. 설치돼 있어도 격리는 아니라는 점(gate 스킬의 잔여)을 함께 알린다.
 
 **[TUNE]** 사용자가 하네스 점검을 요청하거나 지난 점검 뒤 run이 10개 쌓였으면 `orbit:tune` 스킬대로 제안을 만든다(스스로 적용하지 않는다).
 
-**[COST] 숫자로 닫는다.** run을 done으로 닫기 전에 Lead가 `node <플러그인 루트>/scripts/run-cost.mjs --run <run-id>`를 저장소 루트에서 한 번 실행하고(플러그인 루트는 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 것. 인자는 `--run <id>`·`--all`·`--json`만 통과한다), 출력의 합계·Lead·막힘 세 줄을 `RUN_DIR/COST.md`에 Write한다. 끝 보고에 합계 한 줄을 넣는다. 막힘이 10회 이상이거나, Lead 비중이 40% 이상이거나, 되돌림이 한도에 닿았으면 `.orbit/HARNESS_ISSUES.md`에 무엇이 튀었는지와 run-id를 한 줄 남긴다(하네스를 직접 고치지 않는다). 이 스크립트는 세션 로그에서 숫자(토큰·역할·횟수)만 세고 본문은 출력하지 않는다. 값은 추정이다.
+**[COST] 숫자로 닫는다.** run을 done으로 닫기 전에 Lead가 `node <플러그인 루트>/scripts/run-cost.mjs --run <run-id>`를 저장소 루트에서 한 번 실행하고(플러그인 루트는 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 것. 인자는 `--run <id>`·`--all`·`--json`만 통과한다), 출력의 합계·Lead·막힘 세 줄을 `RUN_DIR/COST.md`에 Write한다. 합계는 COST.md에만 두고 끝 보고에는 넣지 않는다(사용자가 물으면 답한다). 막힘이 10회 이상이거나, Lead 비중이 40% 이상이거나, 되돌림이 한도에 닿았으면 `.orbit/HARNESS_ISSUES.md`에 무엇이 튀었는지와 run-id를 한 줄 남긴다(하네스를 직접 고치지 않는다). 이 스크립트는 세션 로그에서 숫자(토큰·역할·횟수)만 세고 본문은 출력하지 않는다. 값은 추정이다.
