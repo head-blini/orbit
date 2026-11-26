@@ -401,7 +401,7 @@ const branchOf = (cwd) => {
 
 // 출고 = 모든 push, 브랜치 강제 이동·이름 변경·복사, update-ref, gh pr merge, 별칭 정의, GIT_CONFIG_*, 그리고 main/master로 들어가는 merge·pull·rebase·reset --hard. run 브랜치(orbit/<run-id>) 안에서는 자유.
 // 한 명령 안에서 브랜치나 위치(cd·pushd·chdir·sl·Set/Push-Location·-C·--git-dir·--work-tree·GIT_DIR·GIT_WORK_TREE)를 바꾸면 지금 브랜치를 믿을 수 없으므로 보호 브랜치로 본다. 문자열 검사라 우회 가능(gate 스킬 참조).
-const GIT = String.raw`\bgit(\.exe)?["']?\s+`; // 따옴표 형태도 잡는다
+const GIT = String.raw`(?<![.\w-])git(\.exe)?["']?\s+`; // 따옴표 형태도 잡는다
 const gitSub = (name) => new RegExp(`${GIT}(-[Cc]\\s+\\S+\\s+|-\\S+\\s+)*${name}\\b`); // 옵션 뒤의 하위 명령만
 const FORCE_MOVE = new RegExp(
   `${GIT}(-\\S+\\s+)*(branch\\b[^;&|\\n]*\\s(-[a-zA-Z]*[fMmCc]|--force|--move|--copy)(?![\\w-])|switch\\b[^;&|\\n]*\\s(-[a-zA-Z]*C[a-zA-Z]*|--force-c[a-z-]*)(?![\\w-])|checkout\\b[^;&|\\n]*\\s-[a-zA-Z]*B[a-zA-Z]*\\b)`,
@@ -520,7 +520,7 @@ const REPLACE_READ = new RegExp(String.raw`^replace(?:\s+(?:-l|--list)(?:\s+--fo
 // F2: symbolic-ref 쓰기(ref 둘·-d·-m)는 switch 없이 HEAD를 main으로 옮긴다. 읽기 옵션과 ref 이름 하나만 읽기다({a,b}·$ 등 셸이 푸는 문자가 있으면 읽기가 아니다).
 const SYMREF_READ = new RegExp(String.raw`^symbolic-ref(?:\s+(?:-q|--quiet|--short|--recurse|--no-recurse))*\s+["']?[\w.][\w./-]*["']?${TAIL}`);
 // main/master 위에서 허용하는 git. merge는 앞의 출고 판정(관문·COMMIT 대조)을 통과한 것만 여기 온다.
-const MAIN_READ = /^((status|log|diff|show|rev-parse|ls-files|blame|grep|merge)\b|worktree list\b|branch(\s+--show-current)?\s*$|fetch\b(?!.*:\+?(refs\/heads\/)?(main|master)(?![\w./-]))|switch(\s+-c)?\s+[^\s-]\S*\s*$)/; // checkout은 브랜치 이동과 경로 체크아웃(작업 트리 변경 버림)을 구분할 수 없어 main에서는 막는다
+const MAIN_READ = /^((status|log|diff|show|rev-parse|ls-files|blame|grep|archive|merge)\b|worktree list\b|branch(\s+--show-current)?\s*$|fetch\b(?!.*:\+?(refs\/heads\/)?(main|master)(?![\w./-]))|switch(\s+-c)?\s+[^\s-]\S*\s*$)/; // checkout은 브랜치 이동과 경로 체크아웃(작업 트리 변경 버림)을 구분할 수 없어 main에서는 막는다
 
 // 막아야 하면 사유(문자열), 아니면 null.
 export function decide(p, root = ROOT) {
@@ -591,6 +591,8 @@ export function decide(p, root = ROOT) {
       if (role === 'librarian' && (/\.md$/i.test(rel) || /^docs\//i.test(rel) || /^CHANGELOG[^/]*$/i.test(rel))) return null;
       if (role === 'designer' && /^design\//i.test(rel)) return null;
     }
+    // 검증용 임시 스크립트: 셸을 자유롭게 쓰는 역할은 Claude Code가 세션마다 주는 임시 폴더(scratchpad)에 Write할 수 있다(셸로는 이미 쓸 수 있는 곳이다).
+    if (rel === null && FREE_SHELL.includes(role) && /^(\/private)?\/tmp\/claude-\d+\/[^/]+\/[^/]+\/scratchpad\/[^/]+(\/[^/]+)*$/.test(file.replaceAll('\\', '/')) && !file.includes('..')) return null;
     return `${p.agent_type ?? '이 에이전트'}는 읽기 전용 역할이거나 쓰기 범위 밖: .orbit/ 안의 산출물만 쓸 수 있음 (코드는 ${CODERS.join('/')}, 문서는 librarian, design/는 designer)`;
   }
 

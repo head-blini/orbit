@@ -1444,3 +1444,16 @@ test('scope-lock: 배운 것 기록(docs/solutions/<주제>.md)은 계획에 없
   for (const f of ['docs/solutions/x.js', 'docs/solutions/sub/x.md', 'docs/other.md', 'docs/solutions/../../src/b.ts', 'src/b.ts'])
     assert.match(decide(lockWr(root, f, 'orbit:engineer'), root) ?? '', /계획\(PLAN\.md\) 파일 목록 밖/, f);
 });
+
+test('검증 역할의 임시 작업: 임시 폴더 Write, main 위의 git archive, .git을 인자로 쓴 rsync', () => {
+  const root = project('quick'); // git 저장소가 아니라 위치는 main으로 본다
+  const tmp = '/private/tmp/claude-501/-Users-x-proj/11111111-2222/scratchpad/qa.sh';
+  assert.equal(decide(wr(root, tmp, 'orbit:qa'), root), null);
+  assert.match(decide(wr(root, tmp, 'orbit:reviewer-rules'), root) ?? '', /읽기 전용/);
+  assert.match(decide(wr(root, '/private/tmp/claude-501/other.sh', 'orbit:qa'), root) ?? '', /읽기 전용/);
+  assert.match(decide(wr(root, '/private/tmp/claude-501/a/b/scratchpad/../../../../x.sh', 'orbit:qa'), root) ?? '', /읽기 전용/);
+  assert.equal(decide(sh(root, 'git archive HEAD | tar -x -C /tmp/old', 'orbit:qa'), root), null);
+  assert.equal(decide(sh(root, 'rsync -a --exclude .git --exclude .venv ./ /tmp/old/', 'orbit:qa'), root), null);
+  assert.notEqual(decide(sh(root, 'git commit -m x', 'orbit:qa'), root), null);
+  assert.notEqual(decide(sh(root, '/usr/bin/git reset --hard', 'orbit:qa'), root), null);
+});

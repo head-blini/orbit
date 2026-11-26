@@ -58,6 +58,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - 애매하면 사용자에게 한 줄로 묻는다. 작업 중 규모가 커지면 트랙을 올리고 STATE.json에 이유를 적는다.
 - **[SLIM] quick은 두 번 부르고 끝낸다.** 작은 일에서는 역할 사이의 인계가 일 자체보다 비싸다(실측: 5줄 수정에 비용의 74%가 조율이었다). 그래서 architect·plan-checker·리뷰어를 부르지 않는다.
   - **Lead가 하는 일**: 코드를 읽거나 원인을 조사하지 않는다. run을 만들고, 사용자 요청 원문(붙여 준 출력 포함)을 GOAL에 그대로 넣어 engineer를 한 번 부른다(READ 없음, WRITE는 `RUN_DIR/tasks/t1/SUMMARY.md`). 끝나면 qa를 한 번 부르고(GOAL에 같은 요청 원문, READ에 SUMMARY 경로), `check ship` → 합치기 → 끝 보고. 사용자에게는 시작할 때 "○○를 고칩니다." 한 줄만 알리고 묻지 않는다.
+  - **Lead의 턴을 아낀다**(Lead는 턴마다 대화 전체를 다시 읽는다. 실측: quick에서 Lead가 비용의 55%였다). SUMMARY는 engineer가 직접 쓰므로 Lead가 받아 적지 않는다. STATE.json은 시작할 때와 끝낼 때 두 번만 쓴다. 서로 기다리지 않는 호출은 한 메시지에 묶는다(STATE 쓰기 + engineer 호출, 합치기 뒤 STATE 쓰기 등). gate 스킬은 막혔을 때만 부른다: 체크포인트 명령의 경로는 이 스킬을 불렀을 때 맨 위에 보인 Base directory에서 `/skills/orbit/router`를 뗀 플러그인 루트로 만든다(`node "<플러그인 루트>/hooks/gate.mjs" check ship`). quick은 COST.md를 남기지 않는다.
   - **engineer**: 원인을 직접 확인하고, 완료 기준 1~3개(무엇을 어떻게 실행하면 무엇이 보여야 하는지)를 먼저 정해 SUMMARY에 적고, 실패하는 테스트 → 구현 → 전체 테스트 → 커밋까지 한다(engineer 지시의 "계획 없이 부른 경우").
   - **qa**: engineer의 말을 믿지 않는다. 요청 원문에서 직접 확인 목록을 만들고(engineer가 적은 기준은 참고), 실제로 실행한다(qa 지시의 "계획이 없는 run").
   - PLAN.md가 없어 범위 잠금이 걸리지 않으므로 qa가 요청과 무관한 변경이 없는지 `git diff --stat`으로 본다.
@@ -202,4 +203,4 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 **[TUNE]** 사용자가 하네스 점검을 요청하거나 지난 점검 뒤 run이 10개 쌓였으면 `orbit:tune` 스킬대로 제안을 만든다(스스로 적용하지 않는다).
 
-**[COST] 숫자로 닫는다.** run을 done으로 닫기 전에 Lead가 `node <플러그인 루트>/scripts/run-cost.mjs --run <run-id>`를 저장소 루트에서 한 번 실행하고(플러그인 루트는 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 것. 인자는 `--run <id>`·`--all`·`--json`만 통과한다), 출력의 합계·Lead·막힘 세 줄을 `RUN_DIR/COST.md`에 Write한다. 합계는 COST.md에만 두고 끝 보고에는 넣지 않는다(사용자가 물으면 답한다). 막힘이 10회 이상이거나, Lead 비중이 40% 이상이거나(합계가 환산 0.5M 미만인 작은 run은 이 조건을 보지 않는다), 되돌림이 한도에 닿았으면 `.orbit/HARNESS_ISSUES.md`에 무엇이 튀었는지와 run-id를 한 줄 남긴다(하네스를 직접 고치지 않는다). 이 스크립트는 세션 로그에서 숫자(토큰·역할·횟수)만 세고 본문은 출력하지 않는다. 값은 추정이다.
+**[COST] 숫자로 닫는다(standard·full만).** run을 done으로 닫기 전에 Lead가 `node <플러그인 루트>/scripts/run-cost.mjs --run <run-id>`를 저장소 루트에서 한 번 실행하고(플러그인 루트는 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 것. 인자는 `--run <id>`·`--all`·`--json`만 통과한다), 출력의 합계·Lead·막힘 세 줄을 `RUN_DIR/COST.md`에 Write한다. 합계는 COST.md에만 두고 끝 보고에는 넣지 않는다(사용자가 물으면 답한다). 막힘이 10회 이상이거나, Lead 비중이 40% 이상이거나(합계가 환산 0.5M 미만인 작은 run은 이 조건을 보지 않는다), 되돌림이 한도에 닿았으면 `.orbit/HARNESS_ISSUES.md`에 무엇이 튀었는지와 run-id를 한 줄 남긴다(하네스를 직접 고치지 않는다). 이 스크립트는 세션 로그에서 숫자(토큰·역할·횟수)만 세고 본문은 출력하지 않는다. 값은 추정이다.
