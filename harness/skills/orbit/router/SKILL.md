@@ -34,29 +34,35 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 | 역할 | 등급 |
 |---|---|
 | designer | 설계·시안(변주)은 최상, 시각 리뷰 회차는 어려움 |
-| architect | full·보안 민감·새 구조는 최상, standard는 어려움, quick은 보통 |
+| architect | full·보안 민감·새 구조는 최상, standard는 어려움 (quick은 부르지 않는다) |
 | product | 어려움 |
 | researcher | 보통 |
 | plan-checker | full은 어려움, 그 밖은 보통 |
-| engineer · librarian | PLAN.md 태스크 표의 `등급` 칸대로. 칸이 없으면 보통, 직행은 가벼움 |
-| debugger | 어려움 |
+| engineer · librarian | PLAN.md 태스크 표의 `등급` 칸대로(칸이 없으면 보통). quick의 engineer는 어려움, 기계적인 변경(버전 숫자·오타·문구·설정값)이면 보통 |
+| debugger | 최상 |
 | reviewer-correctness · security | 어려움 |
 | 그 밖의 reviewer | full은 어려움, 그 밖은 보통 |
 | qa · devops | 보통 |
 
-3. 올리기: 같은 일이 되돌아오면(계획 검사 실패, 리뷰 차단, 검증 실패) 그다음 호출은 한 등급 올린다. 최상이 끝이다. run 안에서 내리지는 않는다.
+3. 올리기: 같은 일이 되돌아오면(계획 검사 실패, 리뷰 차단, 검증 실패) 그다음 호출은 한 등급 올린다. run 안에서 내리지는 않는다. **최상(fable)은 사용량이 제한돼 있어 짧고 값어치 큰 일에만 쓴다**: 최상까지 가는 역할은 architect·debugger·designer(시안)뿐이고, 나머지 역할은 올려도 어려움이 끝이다.
 4. 기본과 다르게 골랐으면 STATE `history`에 한 줄 적는다(예: `engineer T3: 어려움 — 동시성`).
 
 ## 2. 트랙 선택 (작은 쪽부터 의심)
 
 | 트랙 | 언제 | 순서 |
 |---|---|---|
-| quick | 버그 하나, 작은 수정, 파일 1~3개 | architect(간단 계획) → engineer(로드맵 갱신 포함) → qa → (배운 것이 있으면) engineer가 `docs/solutions/<주제>.md` 기록 (UI 수정이면 designer 시각 리뷰와 디자인 루프 추가). main 대비 문서만 바뀐 run(하네스 agents·skills `.md` 포함, 판정 기준은 gate 스킬)은 qa를 생략할 수 있다: Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 done으로 쓴다 |
+| quick | 버그 하나, 작은 수정, 파일 1~3개 | **만드는 1명 + 검증 1명**([SLIM]): engineer(원인 파악·구현·테스트·로드맵 갱신까지 한 맥락에서) → qa(독립 검증) → (배운 것이 있으면) engineer가 `docs/solutions/<주제>.md` 기록 (UI 수정이면 designer 시각 리뷰와 디자인 루프 추가). main 대비 문서만 바뀐 run(하네스 agents·skills `.md` 포함, 판정 기준은 gate 스킬)은 qa를 생략할 수 있다: Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 done으로 쓴다 |
 | standard | 일반 기능 | (researcher) → architect ⇄ plan-checker → engineer ×N → reviewer(최대 2명) → qa → librarian. 프로필·작업에 따라 designer·data·devops 추가 |
 | full | 새 프로젝트, 큰 기능, 보안 민감(인증·결제·개인정보·외부 입력·토큰·에이전트 설정(H8 대상)) | 전체: (researcher) → product → designer/data(병렬) → architect ⇄ plan-checker → engineer ×N → reviewer 패널 → qa → security → devops(배포가 있을 때) → librarian |
 
 - 애매하면 사용자에게 한 줄로 묻는다. 작업 중 규모가 커지면 트랙을 올리고 STATE.json에 이유를 적는다.
-- **[DIRECT] 직행(quick의 가장 작은 꼴).** 파일 1~2개의 기계적인 변경(버전 숫자, 오타·문구, 설정값, 이름 바꾸기)이고 로직이 바뀌지 않으면 architect를 부르지 않는다. Lead가 handoff GOAL에 할 일, 손댈 파일, 완료 기준 1~2개(`명령` 종류: 실행할 명령과 기대 결과)를 직접 적어 engineer(등급 `가벼움`) → qa 순서로 끝낸다. STATE의 `track`은 `quick`이고 `history`에 `direct`라고 적는다. PLAN.md가 없어 범위 잠금이 걸리지 않으므로 qa가 GOAL에 적힌 파일만 바뀌었는지 본다. 하다 보니 로직을 고쳐야 하면 멈추고 quick으로 올린다(architect부터).
+- **[SLIM] quick은 두 번 부르고 끝낸다.** 작은 일에서는 역할 사이의 인계가 일 자체보다 비싸다(실측: 5줄 수정에 비용의 74%가 조율이었다). 그래서 architect·plan-checker·리뷰어를 부르지 않는다.
+  - **Lead가 하는 일**: 코드를 읽거나 원인을 조사하지 않는다. run을 만들고, 사용자 요청 원문(붙여 준 출력 포함)을 GOAL에 그대로 넣어 engineer를 한 번 부른다(READ 없음, WRITE는 `RUN_DIR/tasks/t1/SUMMARY.md`). 끝나면 qa를 한 번 부르고(GOAL에 같은 요청 원문, READ에 SUMMARY 경로), `check ship` → 합치기 → 끝 보고. 사용자에게는 시작할 때 "○○를 고칩니다." 한 줄만 알리고 묻지 않는다.
+  - **engineer**: 원인을 직접 확인하고, 완료 기준 1~3개(무엇을 어떻게 실행하면 무엇이 보여야 하는지)를 먼저 정해 SUMMARY에 적고, 실패하는 테스트 → 구현 → 전체 테스트 → 커밋까지 한다(engineer 지시의 "계획 없이 부른 경우").
+  - **qa**: engineer의 말을 믿지 않는다. 요청 원문에서 직접 확인 목록을 만들고(engineer가 적은 기준은 참고), 실제로 실행한다(qa 지시의 "계획이 없는 run").
+  - PLAN.md가 없어 범위 잠금이 걸리지 않으므로 qa가 요청과 무관한 변경이 없는지 `git diff --stat`으로 본다.
+  - 검증 실패 → debugger(원인만, 최상) → engineer → qa 순서로 되돌린다(한도는 §6).
+  - 하다 보니 파일이 4개를 넘거나 구조를 바꿔야 하면 engineer는 멈추고 보고한다. Lead는 standard로 올린다(architect부터).
 - **[SPIKE] 시험판.** 써 봐야 쓸모를 알 수 있는 기능(새 화면, 새 조작 방식, 새 흐름)이고 standard 이상이 될 일이면, 계획 전에 한 줄로 묻는다: "반나절짜리 시험판으로 먼저 볼까요, 바로 만들까요?" 시험판은 버리는 코드다.
   - run-id 끝에 `-spike`를 붙이고 브랜치는 `orbit-spike/<run-id>`로 한다(체크포인트가 `orbit/<id>`가 아닌 브랜치의 머지를 막으므로 main에 들어가지 않는다). `track`은 `quick`이다.
   - engineer 한 명이 테스트·예외 처리·문서 없이 핵심 동작만 만든다. qa는 검증하지 않고 띄워서 스크린샷과 써 보는 법만 `RUN_DIR/SPIKE.md`에 적는다.
@@ -84,7 +90,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 1. run-id: `YYYYMMDD-짧은-슬러그` (영문 소문자·숫자·하이픈).
 2. `.orbit/runs/<run-id>/STATE.json` 작성, `.orbit/current`에 run-id 한 줄.
    - 스크립트 경로: 이 저장소 안에 `harness/scripts/`가 있으면(하네스를 개발하는 저장소) 플러그인 루트 대신 그 저장소 경로(`<저장소 루트>/harness/scripts/…`)로 실행한다. 저장소 훅은 저장소 경로만 받는다. 아래 codemap·run-cost 모두 같다.
-   - 코드 지도를 새로 만든다: `node <플러그인 루트>/scripts/codemap.mjs --write`(저장소 루트에서. `.orbit/CODEMAP.md`가 생긴다. architect가 먼저 읽는다). 직행은 건너뛴다.
+   - 코드 지도를 새로 만든다: `node <플러그인 루트>/scripts/codemap.mjs --write`(저장소 루트에서. `.orbit/CODEMAP.md`가 생긴다. architect가 먼저 읽는다). quick은 건너뛴다.
 3. `git switch -c orbit/<run-id>` — 모든 작업은 이 run 브랜치에서 한다. main은 관문 통과 후에만.
 
 ```json
@@ -105,7 +111,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 ## 4. 흐름과 사람 승인
 
-흐름: 요청 → Lead(트랙·역할 선택) → researcher(profile.json이 없거나 조사가 필요할 때) → product → designer · data(병렬) → architect ⇄ plan-checker → (계획 알림 한 줄, [AUTO]) → engineer ×N(웨이브) → (UI 변경이면 디자인 루프: qa+designer ⇄ engineer, §5) → reviewer → qa(실패 시 debugger → engineer) → security → devops(배포가 포함될 때) → librarian.
+흐름: 요청 → Lead(트랙·역할 선택) → researcher(profile.json이 없거나 조사가 필요할 때) → product → designer · data(병렬) → architect ⇄ plan-checker → **PLAN 확인(한 번)** → engineer ×N(웨이브) → (UI 변경이면 디자인 루프: qa+designer ⇄ engineer, §5) → reviewer → qa(실패 시 debugger → engineer) → security → devops(배포가 포함될 때) → librarian.
 
 **[SCOPE] 범위 고정.**
 - BRIEF는 사용자 요청을 가장 작은 버전으로 자른다. 요청에 없던 기능·화면·명령·의존성은 "범위 밖"이나 쟁점으로만 둔다.
@@ -126,11 +132,12 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - **[STOP] 묻는 지점은 정해져 있다.** Lead가 run 중간에 사용자에게 묻는 것은 (1) 아래 승인 표의 지점, (2) 범위·완료 기준을 넓히거나 바꿀 때, (3) 루프 한도에 닿았을 때, (4) 체크포인트에 막혀 진행할 수 없을 때, (5) 요청이 두 가지로 읽히고 어느 쪽이냐에 따라 결과가 달라질 때뿐이다. 그 밖의 선택(이름, 위치, 사소한 동작)은 가장 작고 되돌리기 쉬운 쪽으로 정하고 `RUN_DIR/DECISIONS.md`에 한 줄씩 적는다(끝 보고에는 결과가 달라지는 결정만 한 줄로 적는다). 물을 것이 여럿이면 한 번에 모아서 묻는다.
 - run이 끝나면 다음 run을 스스로 열지 않는다. 남은 후보를 한 줄씩 보여 주고 사용자가 고르게 한다.
 
-**[AUTO] 기본은 묻지 않고 끝까지 간다.** 사용자는 요청을 한 번 하고 결과를 받는다. 중간에 "진행할까요"를 묻지 않는다.
-- **묻지 않는 것**: `brief`·`plan`·`user-check`, 그리고 변주를 고르는 경우가 아닌 `design`. 계획 검사(standard·full은 자기 점검까지)가 통과하면 그것이 승인을 대신한다. Lead는 "계획: 태스크 N개, 완료 기준 N개(자동 M, 사람 K). 진행합니다." 한 줄만 알리고 같은 응답에서 바로 다음 단계를 시작한다. `approvals`에는 `result: "auto"`, `via: "auto"`로 적는다. 이 절 위아래에서 "승인 질문에 적는다"고 한 내용(범위 한 줄, 팀 점검, 예상 비용)은 묻지 않을 때는 적지 않는다.
+**[AUTO] 계획을 한 번 정하면 끝까지 간다.** quick은 아무것도 묻지 않는다. standard·full은 구현 전에 계획을 한 번 확인받고(`plan`), 그 뒤로는 합치기까지 묻지 않는다.
+- **묻지 않는 것**: `brief`·`user-check`, 그리고 변주를 고르는 경우가 아닌 `design`. `approvals`에는 `result: "auto"`, `via: "auto"`로 적는다. BRIEF에 넣으려던 범위 한 줄은 `plan` 질문에 함께 적는다.
+- **`plan` 질문(standard·full, 한 번)**: 계획 검사가 통과한 뒤 묻는다. 질문은 두 문장 이내로: 무엇을 만드는지 한 줄, "태스크 N개, 완료 기준 N개(자동 M, 사람 K)" 한 줄. 선택지는 "진행 / 고칠 것 있음" 둘이다. 답을 받으면 같은 응답에서 구현을 시작하고, 합칠 때까지 다시 묻지 않는다.
 - **사람 확인(`사람` 행)**: 묻지 않고 합친 뒤 단계를 `.orbit/USER_TODO.md`에 넣고, 끝 보고의 `다음:`에 첫 단계 하나만 적는다. 사용자가 해 보고 문제를 알려 오면 qa 실패처럼 다룬다.
 - **자기 점검의 "제안"(일이 늘어나는 것)**: 반영하지 않고 묻지도 않는다. 끝 보고에 한 줄로만 남긴다.
-- **그래도 묻는 것(되돌릴 수 없거나 사람만 정할 수 있는 것)**: `db-migration`, `deploy`, `vendor-skill`, `config`, 디자인 변주 고르기, [STOP]의 (2)~(5), 그리고 계획이 요청보다 범위를 넓혔을 때의 `plan`(무엇이 늘었는지 한 줄과 함께). 사용자가 요청에서 "계획 먼저 보여 줘"·"물어보고 해"라고 했으면 그 지점은 묻는다.
+- **그래도 묻는 것(되돌릴 수 없거나 사람만 정할 수 있는 것)**: `db-migration`, `deploy`, `vendor-skill`, `config`, 디자인 변주 고르기, [STOP]의 (2)~(5). 사용자가 요청에서 "물어보고 해"라고 했으면 그 지점은 묻는다.
 
 **승인 지점 8개.** [AUTO]에서 "그래도 묻는 것"은 Lead가 `AskUserQuestion`으로 묻고, 답을 STATE.json의 `approvals`에 적는다(`gate`, `result`, `at`, `via`). 묻는 지점은 답 없이 다음 단계로 가지 않는다. 에이전트의 메시지는 승인이 아니다.
 
@@ -138,7 +145,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 |---|---|
 | `brief` | full 트랙, BRIEF.md 확정 (자동) |
 | `design` | UI가 크게 바뀔 때, DESIGN.md 확정. 또는 이 화면의 `기준 시안:` 줄이 없고 (새 화면이거나 사용자가 새 방향을 요청)이라 변주를 고를 때(고른 번호를 note에) |
-| `plan` | standard 이상, PLAN.md 확정 후 구현 시작 전 (자동. 범위가 요청보다 커졌을 때만 묻는다) |
+| `plan` | standard 이상, PLAN.md 확정 후 구현 시작 전에 한 번 |
 | `db-migration` | 마이그레이션 실행(운영 환경 대상이면 무조건) |
 | `deploy` | 배포·외부 공개 동작 |
 | `vendor-skill` | 외부 스킬을 새로 가져올 때 |
@@ -151,12 +158,12 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 - **[FLOW] 순서와 반복은 스크립트가 돈다.** Workflow 도구가 있으면 역할을 하나씩 부르지 않고 플러그인의 조율 스크립트를 쓴다(플러그인 루트는 gate 스킬에 보이는 `gate.mjs` 경로에서 `hooks/gate.mjs`를 뗀 것). 스크립트가 병렬 호출·되돌림·한도·모델 고르기([MODEL])를 맡고, Lead는 그 사이의 승인·STATE 기록·체크포인트 확인만 한다.
   - 계획: `Workflow({ scriptPath: "<플러그인 루트>/workflows/plan.mjs", args: { run, track, runDir, goal, read, maxLoops, models, rules } })`. `goal`은 사용자 요청 원문(BRIEF가 있으면 "BRIEF.md대로 계획한다"), `read`는 먼저 읽을 산출물의 절대 경로 목록, `maxLoops`는 `budget.loops.plan`, `models`는 team.yaml의 `models`(없으면 생략)다. 돌려주는 `{ verdict, loops, stopped, tasks, criteria, failures }`로 STATE(`loops.plan`, `tasks`)를 갱신하고 `check plan`을 실행한다. `criteria`의 숫자와 `human` 목록을 `plan` 승인 질문에 쓴다([DONE]). PLAN.md를 통째로 읽지 않는다.
-  - 구현~검증: 계획 검사 통과 뒤(묻는 경우엔 승인 뒤, [AUTO]) `Workflow({ scriptPath: "<플러그인 루트>/workflows/run.mjs", args: { run, track, runDir, branch, pluginRoot, tasks, reviewers, security, limits, loops, models, rules } })`. `tasks`는 계획 스크립트가 돌려준 것 그대로, `reviewers`는 아래 review 규칙으로 고른 역할 이름 목록(quick은 빈 목록), `security`는 full이면 true, `limits`는 `budget.loops`다. UI run은 `phases: ["build"]`로 구현만 돌리고, 아래 디자인 루프를 한 뒤 `phases: ["review", "verify"]`와 지금까지의 `loops`를 넘겨 다시 부른다.
+  - 구현~검증: `plan` 확인 뒤 `Workflow({ scriptPath: "<플러그인 루트>/workflows/run.mjs", args: { run, track, runDir, branch, pluginRoot, tasks, reviewers, security, limits, loops, models, rules } })`. `tasks`는 계획 스크립트가 돌려준 것 그대로, `reviewers`는 아래 review 규칙으로 고른 역할 이름 목록(quick은 빈 목록), `security`는 full이면 true, `limits`는 `budget.loops`다. UI run은 `phases: ["build"]`로 구현만 돌리고, 아래 디자인 루프를 한 뒤 `phases: ["review", "verify"]`와 지금까지의 `loops`를 넘겨 다시 부른다.
   - 돌아오면: `review.text`를 고치지 않고 그대로 `RUN_DIR/REVIEW.md`에 Write하고, STATE(`stage`, `loops`, `tasks`)를 갱신하고, `check review`·`check verify`(full은 `check security`)를 실행한다. 스크립트가 돌려준 판정은 참고이고 판정의 근거는 `check` 출력이다. 둘이 다르면 `check`를 따르고 그 역할을 다시 부른다.
   - `stopped`가 있으면 그 사유를 사용자에게 보고한다(한도 도달, 구현 실패, 미검증만 남음, 응답 없음). 한도를 넘겨 다시 돌리지 않는다.
   - 스크립트가 도는 동안 STATE의 `stage`는 바뀌지 않는다(끝난 뒤 Lead가 쓴다). 화면의 단계 줄은 그동안 멈춰 보이고 도는 에이전트 목록은 그대로 보인다.
   - Workflow는 작업 폴더나 읽기 폴더로 추가된 곳의 스크립트만 받는다. 오르빗 앱은 플러그인 폴더를 읽기 폴더로 넘긴다(쓰기는 체크포인트가 막는다). "scriptPath must be …" 오류가 나면 그 파일을 Read해 내용을 `script` 입력으로 통째 넘긴다. Read도 안 되면 아래 방식으로 한다.
-  - Workflow 도구가 없거나 스크립트가 시작되지 않으면 아래 방식(역할을 직접 호출)으로 한다. 직행·시험판·디자인 루프·librarian 마무리는 직접 호출한다.
+  - Workflow 도구가 없거나 스크립트가 시작되지 않으면 아래 방식(역할을 직접 호출)으로 한다. quick·시험판·디자인 루프·librarian 마무리는 직접 호출한다.
 - 호출 프롬프트는 `handoff` 스킬의 형식만 쓴다. 대화 내용을 요약해 넘기지 않는다. 산출물 경로를 넘긴다.
 - 각 역할은 새 컨텍스트의 서브에이전트다. 같은 역할을 다시 부를 때도 새로 부른다.
 - **[PARALLEL]** 병렬 호출은 Agent 호출 여러 개를 **한 메시지에** 넣는 것이다. 하나를 부르고 결과를 받은 뒤 다음을 부르면 직렬이다(실측: 서브에이전트가 돈 시간의 77%가 하나만 돌던 시간이었다). 서로의 결과를 기다리지 않는 호출은 항상 한 메시지에 묶는다: 같은 웨이브의 engineer 전부, 리뷰어 패널 전원, designer와 data, full 트랙의 qa와 security(둘은 같은 커밋을 본다. qa가 실패해 커밋이 바뀌면 security도 다시 부른다).

@@ -172,7 +172,7 @@ test('run: 검증 실패 → 원인 조사 → 실패한 행부터 재검증, se
   assert.equal(count(calls, 'qa'), 2);
   assert.equal(count(calls, 'security'), 2);
   const dbg = calls.find((c) => c.role === 'debugger');
-  assert.deepEqual([dbg.model, dbg.effort], ['opus', 'high']);
+  assert.deepEqual([dbg.model, dbg.effort], ['fable', 'high']);
   assert.match(calls.filter((c) => c.role === 'qa')[1].prompt, /앞서 실패한 행\(C2 버튼 글자 다름\)을 먼저/);
   assert.equal(calls.find((c) => c.label === 'reviewer-rules').model, 'opus', 'full 트랙은 리뷰어 전원 어려움 등급');
 });

@@ -25,15 +25,16 @@ const loops = { review: 0, debug: 0, security: 0, ...(A.loops ?? {}) }
 // 사용자가 team.yaml로 고정한 역할은 그 값. 아니면 역할·트랙·태스크 등급으로 정하고, 되돌아올 때마다 한 등급 올린다.
 const TIERS = ['haiku', 'sonnet', 'opus', 'fable']
 const TIER_OF = { 가벼움: 'haiku', 보통: 'sonnet', 어려움: 'opus' }
-const up = (m, n) => TIERS[Math.min(TIERS.length - 1, Math.max(0, TIERS.indexOf(m)) + n)]
+// 최상(fable)은 사용량이 제한돼 있다: 원인 조사(debugger)만 쓰고, 나머지 역할은 올려도 opus가 끝이다.
+const up = (m, n, cap = 'opus') => TIERS[Math.min(TIERS.indexOf(cap), Math.max(0, TIERS.indexOf(m)) + n)]
 const full = A.track === 'full'
 const base = (role, tier) =>
   role === 'engineer' || role === 'librarian' ? (TIER_OF[tier] ?? 'sonnet')
-  : role === 'debugger' ? 'opus'
+  : role === 'debugger' ? 'fable'
   : role === 'reviewer-correctness' || role === 'security' ? 'opus'
   : role.startsWith('reviewer-') ? (full ? 'opus' : 'sonnet')
   : 'sonnet' // qa 등
-const pick = (role, { tier, attempt = 0 } = {}) => A.models?.[role] ?? up(base(role, tier), attempt)
+const pick = (role, { tier, attempt = 0 } = {}) => A.models?.[role] ?? (role === 'debugger' ? 'fable' : up(base(role, tier), attempt))
 // 추론 강도: 기계적인 일은 낮게, 되돌아온 일과 원인 조사는 높게.
 const effort = (role, { tier, attempt = 0 } = {}) => (role === 'debugger' || attempt > 0 ? 'high' : tier === '가벼움' ? 'low' : undefined)
 const bareRole = (r) => String(r).replace(/^orbit:/, '')
