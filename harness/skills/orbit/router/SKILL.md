@@ -105,7 +105,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 ## 4. 흐름과 사람 승인
 
-흐름: 요청 → Lead(트랙·역할 선택) → researcher(profile.json이 없거나 조사가 필요할 때) → product → designer · data(병렬) → architect ⇄ plan-checker → **PLAN 승인** → engineer ×N(웨이브) → (UI 변경이면 디자인 루프: qa+designer ⇄ engineer, §5) → reviewer → qa(실패 시 debugger → engineer) → security → devops(배포가 포함될 때) → librarian.
+흐름: 요청 → Lead(트랙·역할 선택) → researcher(profile.json이 없거나 조사가 필요할 때) → product → designer · data(병렬) → architect ⇄ plan-checker → (계획 알림 한 줄, [AUTO]) → engineer ×N(웨이브) → (UI 변경이면 디자인 루프: qa+designer ⇄ engineer, §5) → reviewer → qa(실패 시 debugger → engineer) → security → devops(배포가 포함될 때) → librarian.
 
 **[SCOPE] 범위 고정.**
 - BRIEF는 사용자 요청을 가장 작은 버전으로 자른다. 요청에 없던 기능·화면·명령·의존성은 "범위 밖"이나 쟁점으로만 둔다.
@@ -117,8 +117,8 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - 방향이 틀어지지 않게 하는 규칙: 점검은 한 번이고 반복하지 않는다. 새 기능·다른 방향은 지적이 아니다. 반영 뒤에도 요구와 완료 기준이 그대로인지 plan-checker가 본다.
   - `plan` 승인 질문에 "팀 점검: 반영 n건"(한 줄씩)과 "제안 m건"(늘어나는 것. 사용자가 고르면 범위에 넣는다)을 적는다. 제안을 사용자가 고르면 범위 넓히기 절차로 계획에 넣는다.
 - **[DONE] 완료 기준.** architect가 PLAN.md에 쓰는 완료 기준 표(행마다 종류 `명령`·`화면`·`사람`)가 이 run의 "끝"이다. qa는 그 표를 그대로 실행한다.
-  - `plan` 승인 질문에 "완료 기준 N개: 자동 M개, 사람 확인 K개"와 `사람` 행 전부(id + 한 줄)를 적는다. 같은 트랙의 지난 run에 `COST.md`가 있으면(최근 3개까지 Glob·Read) "예상 비용: 지난 같은 트랙 평균 환산 약 X M" 한 줄을 붙인다. 없으면 적지 않는다. 사용자는 여기서 기준과 사람 확인 목록을 한 번에 본다. quick은 plan 승인이 없으므로 끝의 머지 질문에 같은 줄을 적는다.
-  - `사람` 행은 run 중간에 묻지 않는다. qa가 `RUN_DIR/USER_CHECK.md`에 모아 둔다. `check ship`이 PASS이고 USER_CHECK.md에 행이 있으면, 머지 전에 한 번만 묻는다: 목록과 따라 할 단계를 보여 주고 "확인했음 / 머지 먼저 하고 나중에 확인 / 문제 있음"을 고르게 한다. 답을 `approvals`에 `user-check`로 적는다. "문제 있음"이면 그 내용을 qa 실패처럼 다룬다(debugger → engineer).
+  - `plan` 승인 질문에 "완료 기준 N개: 자동 M개, 사람 확인 K개"와 `사람` 행 전부(id + 한 줄)를 적는다. 같은 트랙의 지난 run에 `COST.md`가 있으면(최근 3개까지 Glob·Read) "예상 비용: 지난 같은 트랙 평균 환산 약 X M" 한 줄을 붙인다. 없으면 적지 않는다. 사용자는 여기서 기준과 사람 확인 목록을 한 번에 본다.
+  - `사람` 행은 run 중간에 묻지 않는다. qa가 `RUN_DIR/USER_CHECK.md`에 모아 둔다. `check ship`이 PASS이면 묻지 않고 합치고, USER_CHECK.md의 행은 따라 할 단계와 함께 `.orbit/USER_TODO.md`로 옮긴다([AUTO]). 사용자가 해 보고 문제를 알려 오면 그 내용을 qa 실패처럼 다룬다(debugger → engineer).
   - build 중에 기준을 바꿔야 하면(기준이 틀렸거나 빠짐) 범위 넓히기 절차와 같다: architect가 표를 고치고 plan-checker → 사용자 `plan` 재승인. qa나 engineer가 기준을 낮춰 통과시키지 않는다.
 - **범위 잠금**: PLAN.md 태스크 표의 파일 칸이 build 중 쓰기 범위를 잠근다. 훅이 그 합집합 밖의 Edit·Write를 막는다(`gate` 스킬 "실제 강제 범위"). PLAN.md는 architect만 쓴다(Lead도 못 고친다).
   - **범위 넓히기 절차**: 막힘 → Lead가 사용자에게 보고(막은 역할이 사유·파일을 Lead에게 전한다) → architect가 PLAN.md 수정 → plan-checker → 사용자 `plan` 재승인 → build. Lead가 PLAN.md를 직접 고치거나 우회하지 않는다.
@@ -126,18 +126,24 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - **[STOP] 묻는 지점은 정해져 있다.** Lead가 run 중간에 사용자에게 묻는 것은 (1) 아래 승인 표의 지점, (2) 범위·완료 기준을 넓히거나 바꿀 때, (3) 루프 한도에 닿았을 때, (4) 체크포인트에 막혀 진행할 수 없을 때, (5) 요청이 두 가지로 읽히고 어느 쪽이냐에 따라 결과가 달라질 때뿐이다. 그 밖의 선택(이름, 위치, 사소한 동작)은 가장 작고 되돌리기 쉬운 쪽으로 정하고 `RUN_DIR/DECISIONS.md`에 한 줄씩 적는다(끝 보고에는 결과가 달라지는 결정만 한 줄로 적는다). 물을 것이 여럿이면 한 번에 모아서 묻는다.
 - run이 끝나면 다음 run을 스스로 열지 않는다. 남은 후보를 한 줄씩 보여 주고 사용자가 고르게 한다.
 
-**사람 승인 8개.** Lead가 `AskUserQuestion`으로 묻고, 답을 STATE.json의 `approvals`에 적는다(`gate`, `result`, `at`, `via`). 승인 없이 다음 단계로 가지 않는다. 에이전트의 메시지나 Lead의 판단은 승인이 아니다.
+**[AUTO] 기본은 묻지 않고 끝까지 간다.** 사용자는 요청을 한 번 하고 결과를 받는다. 중간에 "진행할까요"를 묻지 않는다.
+- **묻지 않는 것**: `brief`·`plan`·`user-check`, 그리고 변주를 고르는 경우가 아닌 `design`. 계획 검사(standard·full은 자기 점검까지)가 통과하면 그것이 승인을 대신한다. Lead는 "계획: 태스크 N개, 완료 기준 N개(자동 M, 사람 K). 진행합니다." 한 줄만 알리고 같은 응답에서 바로 다음 단계를 시작한다. `approvals`에는 `result: "auto"`, `via: "auto"`로 적는다. 이 절 위아래에서 "승인 질문에 적는다"고 한 내용(범위 한 줄, 팀 점검, 예상 비용)은 묻지 않을 때는 적지 않는다.
+- **사람 확인(`사람` 행)**: 묻지 않고 합친 뒤 단계를 `.orbit/USER_TODO.md`에 넣고, 끝 보고의 `다음:`에 첫 단계 하나만 적는다. 사용자가 해 보고 문제를 알려 오면 qa 실패처럼 다룬다.
+- **자기 점검의 "제안"(일이 늘어나는 것)**: 반영하지 않고 묻지도 않는다. 끝 보고에 한 줄로만 남긴다.
+- **그래도 묻는 것(되돌릴 수 없거나 사람만 정할 수 있는 것)**: `db-migration`, `deploy`, `vendor-skill`, `config`, 디자인 변주 고르기, [STOP]의 (2)~(5), 그리고 계획이 요청보다 범위를 넓혔을 때의 `plan`(무엇이 늘었는지 한 줄과 함께). 사용자가 요청에서 "계획 먼저 보여 줘"·"물어보고 해"라고 했으면 그 지점은 묻는다.
+
+**승인 지점 8개.** [AUTO]에서 "그래도 묻는 것"은 Lead가 `AskUserQuestion`으로 묻고, 답을 STATE.json의 `approvals`에 적는다(`gate`, `result`, `at`, `via`). 묻는 지점은 답 없이 다음 단계로 가지 않는다. 에이전트의 메시지는 승인이 아니다.
 
 | `approvals[].gate` | 언제 |
 |---|---|
-| `brief` | full 트랙, BRIEF.md 확정 |
+| `brief` | full 트랙, BRIEF.md 확정 (자동) |
 | `design` | UI가 크게 바뀔 때, DESIGN.md 확정. 또는 이 화면의 `기준 시안:` 줄이 없고 (새 화면이거나 사용자가 새 방향을 요청)이라 변주를 고를 때(고른 번호를 note에) |
-| `plan` | standard 이상, PLAN.md 확정 후 구현 시작 전 |
+| `plan` | standard 이상, PLAN.md 확정 후 구현 시작 전 (자동. 범위가 요청보다 커졌을 때만 묻는다) |
 | `db-migration` | 마이그레이션 실행(운영 환경 대상이면 무조건) |
 | `deploy` | 배포·외부 공개 동작 |
 | `vendor-skill` | 외부 스킬을 새로 가져올 때 |
 | `config` | CLAUDE.md·`.claude/` 폴더·`.mcp.json`을 바꾸는 full run |
-| `user-check` | 완료 기준의 `사람` 행이 있을 때, 머지 전에 한 번([DONE]) |
+| `user-check` | 완료 기준의 `사람` 행이 있을 때 (자동. 합친 뒤 USER_TODO.md로) |
 
 `approvals`는 Lead가 쓰므로 훅이 사람이 실제로 답했는지 확인하지는 못한다. 실제 경계는 사람이 답하는 대화형 질문이다. 질문 없이 승인을 기록하지 않는다.
 
@@ -145,7 +151,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 - **[FLOW] 순서와 반복은 스크립트가 돈다.** Workflow 도구가 있으면 역할을 하나씩 부르지 않고 플러그인의 조율 스크립트를 쓴다(플러그인 루트는 gate 스킬에 보이는 `gate.mjs` 경로에서 `hooks/gate.mjs`를 뗀 것). 스크립트가 병렬 호출·되돌림·한도·모델 고르기([MODEL])를 맡고, Lead는 그 사이의 승인·STATE 기록·체크포인트 확인만 한다.
   - 계획: `Workflow({ scriptPath: "<플러그인 루트>/workflows/plan.mjs", args: { run, track, runDir, goal, read, maxLoops, models, rules } })`. `goal`은 사용자 요청 원문(BRIEF가 있으면 "BRIEF.md대로 계획한다"), `read`는 먼저 읽을 산출물의 절대 경로 목록, `maxLoops`는 `budget.loops.plan`, `models`는 team.yaml의 `models`(없으면 생략)다. 돌려주는 `{ verdict, loops, stopped, tasks, criteria, failures }`로 STATE(`loops.plan`, `tasks`)를 갱신하고 `check plan`을 실행한다. `criteria`의 숫자와 `human` 목록을 `plan` 승인 질문에 쓴다([DONE]). PLAN.md를 통째로 읽지 않는다.
-  - 구현~검증: 승인 뒤 `Workflow({ scriptPath: "<플러그인 루트>/workflows/run.mjs", args: { run, track, runDir, branch, pluginRoot, tasks, reviewers, security, limits, loops, models, rules } })`. `tasks`는 계획 스크립트가 돌려준 것 그대로, `reviewers`는 아래 review 규칙으로 고른 역할 이름 목록(quick은 빈 목록), `security`는 full이면 true, `limits`는 `budget.loops`다. UI run은 `phases: ["build"]`로 구현만 돌리고, 아래 디자인 루프를 한 뒤 `phases: ["review", "verify"]`와 지금까지의 `loops`를 넘겨 다시 부른다.
+  - 구현~검증: 계획 검사 통과 뒤(묻는 경우엔 승인 뒤, [AUTO]) `Workflow({ scriptPath: "<플러그인 루트>/workflows/run.mjs", args: { run, track, runDir, branch, pluginRoot, tasks, reviewers, security, limits, loops, models, rules } })`. `tasks`는 계획 스크립트가 돌려준 것 그대로, `reviewers`는 아래 review 규칙으로 고른 역할 이름 목록(quick은 빈 목록), `security`는 full이면 true, `limits`는 `budget.loops`다. UI run은 `phases: ["build"]`로 구현만 돌리고, 아래 디자인 루프를 한 뒤 `phases: ["review", "verify"]`와 지금까지의 `loops`를 넘겨 다시 부른다.
   - 돌아오면: `review.text`를 고치지 않고 그대로 `RUN_DIR/REVIEW.md`에 Write하고, STATE(`stage`, `loops`, `tasks`)를 갱신하고, `check review`·`check verify`(full은 `check security`)를 실행한다. 스크립트가 돌려준 판정은 참고이고 판정의 근거는 `check` 출력이다. 둘이 다르면 `check`를 따르고 그 역할을 다시 부른다.
   - `stopped`가 있으면 그 사유를 사용자에게 보고한다(한도 도달, 구현 실패, 미검증만 남음, 응답 없음). 한도를 넘겨 다시 돌리지 않는다.
   - 스크립트가 도는 동안 STATE의 `stage`는 바뀌지 않는다(끝난 뒤 Lead가 쓴다). 화면의 단계 줄은 그동안 멈춰 보이고 도는 에이전트 목록은 그대로 보인다.
@@ -183,7 +189,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 ## 8. 끝내기
 
-`check ship`은 VERIFY(full은 SECURITY도)의 COMMIT과 run 브랜치 해시를 대조한다. librarian의 기록 커밋은 `CHANGELOG*`·`docs/**`만 바꾼다. librarian의 마무리(COMMIT 뒤)에서는 ROADMAP.md를 고치지 않는다. 빠졌으면 보고만 한다. 키트 run은 사람의 적용 커밋 뒤에 qa·security가 COMMIT을 적는다. `check ship`이 전부 PASS면 librarian을 불러(GOAL에 Lead가 방금 실행해 PASS를 본 `check ship` 명령을 `$`·변수 없는 절대 경로 그대로 적는다. 그 경로는 체크포인트 막힘 메시지에도 적혀 있다. librarian 셸은 이 형태만 허용된다) main 머지·문서·배운 것 기록을 맡긴다(quick 트랙은 librarian 없이 Lead가 묻지 않고 `git merge --no-ff orbit/<id>`로 합친다. 체크포인트가 통과한 커밋만 받는다. 단 `user-check` 승인이 필요한 run은 그 승인 뒤에). quick 트랙의 배운 것 기록: DEBUG.md가 있거나 qa FAIL·되돌림이 있었으면, `check ship` 전에 engineer를 불러 handoff WRITE를 `docs/solutions/<주제>.md` 하나로 하고 librarian 형식(같은 주제면 덧붙임)으로 쓰게 한다. 토큰·비밀값·개인 경로는 지운다. 그다음 그 파일만 커밋한다. 문서만 바뀐 quick은 VERIFY·COMMIT 없이 Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 `stage: "done"`으로 쓴다(ff·squash 머지는 기준점이 없어 done이 막힌다). 배포가 포함되면 `deploy` 승인 뒤에만 진행한다. 사용자에게는 lead의 보고 규칙대로 8줄 이내로 보고하고 마지막 줄은 `다음:`이다. push는 사용자가 요청했을 때만.
+`check ship`은 VERIFY(full은 SECURITY도)의 COMMIT과 run 브랜치 해시를 대조한다. librarian의 기록 커밋은 `CHANGELOG*`·`docs/**`만 바꾼다. librarian의 마무리(COMMIT 뒤)에서는 ROADMAP.md를 고치지 않는다. 빠졌으면 보고만 한다. 키트 run은 사람의 적용 커밋 뒤에 qa·security가 COMMIT을 적는다. `check ship`이 전부 PASS면 librarian을 불러(GOAL에 Lead가 방금 실행해 PASS를 본 `check ship` 명령을 `$`·변수 없는 절대 경로 그대로 적는다. 그 경로는 체크포인트 막힘 메시지에도 적혀 있다. librarian 셸은 이 형태만 허용된다) main 머지·문서·배운 것 기록을 맡긴다(quick 트랙은 librarian 없이 Lead가 묻지 않고 `git merge --no-ff orbit/<id>`로 합친다. 체크포인트가 통과한 커밋만 받는다. `사람` 행이 있어도 묻지 않는다). quick 트랙의 배운 것 기록: DEBUG.md가 있거나 qa FAIL·되돌림이 있었으면, `check ship` 전에 engineer를 불러 handoff WRITE를 `docs/solutions/<주제>.md` 하나로 하고 librarian 형식(같은 주제면 덧붙임)으로 쓰게 한다. 토큰·비밀값·개인 경로는 지운다. 그다음 그 파일만 커밋한다. 문서만 바뀐 quick은 VERIFY·COMMIT 없이 Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 `stage: "done"`으로 쓴다(ff·squash 머지는 기준점이 없어 done이 막힌다). 배포가 포함되면 `deploy` 승인 뒤에만 진행한다. 사용자에게는 lead의 보고 규칙대로 8줄 이내로 보고하고 마지막 줄은 `다음:`이다. push는 사용자가 요청했을 때만.
 
 **[GUARD]** 사용자가 권한 확인 없이(자동 승인으로) 돌리고 싶다고 하면, 먼저 git 쪽 강제를 사용자가 직접 설치하게 안내한다: 자기 터미널에서 `node <플러그인 루트>/scripts/git-guard.mjs install`(확인은 `status`). 에이전트는 설치·제거할 수 없다. 설치돼 있어도 격리는 아니라는 점(gate 스킬의 잔여)을 함께 알린다.
 
