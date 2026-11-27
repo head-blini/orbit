@@ -57,9 +57,9 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 
 - 애매하면 작은 쪽으로 시작한다. 작업 중 규모가 커지면 트랙을 올리고 STATE.json에 이유를 적는다.
 - **[SLIM] quick은 두 번 부르고 끝낸다.** 작은 일에서는 역할 사이의 인계가 일 자체보다 비싸다(실측: 5줄 수정에 비용의 74%가 조율이었다). 그래서 architect·plan-checker·리뷰어를 부르지 않는다.
-  - **Lead가 하는 일**: 코드를 읽거나 원인을 조사하지 않는다. run을 만들고, 사용자 요청 원문(붙여 준 출력 포함)을 GOAL에 그대로 넣어 engineer를 한 번 부른다(READ 없음, WRITE는 `RUN_DIR/tasks/t1/SUMMARY.md`). 끝나면 qa를 한 번 부르고(GOAL에 같은 요청 원문, READ에 SUMMARY 경로), `check ship` → 합치기 → 끝 보고. 사용자에게는 시작할 때 "○○를 고칩니다." 한 줄만 알리고 묻지 않는다.
-  - **Lead의 턴을 아낀다**(Lead는 턴마다 대화 전체를 다시 읽는다. 실측: quick에서 Lead가 비용의 55%였다). SUMMARY는 engineer가 직접 쓰므로 Lead가 받아 적지 않는다. STATE.json은 시작할 때와 끝낼 때 두 번만 쓴다. 서로 기다리지 않는 호출은 한 메시지에 묶는다(STATE 쓰기 + engineer 호출, 합치기 뒤 STATE 쓰기 등). gate 스킬은 막혔을 때만 부른다: 체크포인트 명령의 경로는 이 스킬을 불렀을 때 맨 위에 보인 Base directory에서 `/skills/orbit/router`를 뗀 플러그인 루트로 만든다(`node "<플러그인 루트>/hooks/gate.mjs" check ship`). quick은 COST.md를 남기지 않는다.
-  - **engineer**: 원인을 직접 확인하고, 완료 기준 1~3개(무엇을 어떻게 실행하면 무엇이 보여야 하는지)를 먼저 정해 SUMMARY에 적고, 실패하는 테스트 → 구현 → 전체 테스트 → 커밋까지 한다(engineer 지시의 "계획 없이 부른 경우").
+  - **절차는 `orbit:quick` 스킬에 있다.** Lead는 작은 일이면 이 스킬(router) 대신 그것만 부른다. 여기서 quick으로 정해졌으면 `orbit:quick`을 불러 그대로 따른다. 요지: engineer 한 번(요청 원문, READ·WRITE 없음) → qa 한 번(같은 요청 원문, VERIFY.md) → 합치기 → 끝 보고. 묻지 않는다.
+  - **Lead의 턴을 아낀다**(Lead는 턴마다 대화 전체를 다시 읽는다. 실측: quick에서 Lead가 비용의 55%였다). engineer는 결과를 최종 메시지로만 돌려주고 Lead는 그것을 파일로 받아 적지 않는다(qa는 diff를 직접 본다). STATE.json은 시작할 때와 끝낼 때 두 번만 쓴다. 서로 기다리지 않는 호출은 한 메시지에 묶는다(STATE 쓰기 + engineer 호출, 합치기 뒤 STATE 쓰기 등). gate 스킬은 막혔을 때만 부른다: 체크포인트 명령의 경로는 이 스킬을 불렀을 때 맨 위에 보인 Base directory에서 `/skills/orbit/router`를 뗀 플러그인 루트로 만든다(`node "<플러그인 루트>/hooks/gate.mjs" check ship`). quick은 COST.md를 남기지 않는다.
+  - **engineer**: 원인을 직접 확인하고, 완료 기준 1~3개(무엇을 어떻게 실행하면 무엇이 보여야 하는지)를 먼저 정하고, 실패하는 테스트 → 구현 → 전체 테스트 → 커밋까지 한다(engineer 지시의 "계획 없이 부른 경우").
   - **qa**: engineer의 말을 믿지 않는다. 요청 원문에서 직접 확인 목록을 만들고(engineer가 적은 기준은 참고), 실제로 실행한다(qa 지시의 "계획이 없는 run").
   - PLAN.md가 없어 범위 잠금이 걸리지 않으므로 qa가 요청과 무관한 변경이 없는지 `git diff --stat`으로 본다.
   - 검증 실패 → debugger(원인 조사·수정·커밋) → qa 재검증 순서로 되돌린다(한도는 §6).
@@ -72,7 +72,7 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - **[ROADMAP]** 로드맵(`ROADMAP.md`) 갱신 규칙.
   - 위치: `.git`(폴더 또는 파일)이 있는 저장소 최상위의 `ROADMAP.md`. git 저장소가 아니면 작업(세션) 폴더 최상위. 하위 폴더에는 만들지 않는다.
   - 시점: COMMIT(VERIFY·SECURITY) 전 build 웨이브. COMMIT 뒤에는 `CHANGELOG*`·`docs/**`만 바꿀 수 있어서 그 뒤에 고치면 출고가 막힌다.
-  - 담당: standard·full은 architect가 PLAN에 로드맵 태스크를 항상 넣는다(engineer가 맡고, librarian도 가능). quick은 하나뿐인 engineer 태스크에 포함한다. 문서만 바꾸는 run이면 그 문서 태스크에 포함한다.
+  - 담당: standard·full은 architect가 마지막 웨이브의 구현 태스크에 로드맵 갱신을 넣는다(따로 태스크를 만들지 않는다. engineer가 한다). quick은 하나뿐인 engineer 태스크에 포함한다. 문서만 바꾸는 run이면 그 문서 태스크에 포함한다.
   - 할 일: 끝낸 항목은 `[x]`로 바꾸고, 없는 항목은 추가한다. 파일이 없으면 묻지 않고 코드·문서를 보고 만든다.
   - 예외: 로드맵과 무관한 사소한 수정(오타·문구)은 건너뛴다. `ROADMAP.md`는 `*.md`이므로 quick 문서 전용 판정을 깨지 않는다.
   - 미룸: 요구 추적표에서 범위 밖으로 뺀 요구는 기본으로 `- [ ]` 항목(나중에 할 일)으로 남긴다. 이미 있으면 다시 넣지 않는다. 사용자가 "안 한다"고 명시한 요구만 취소선(`- ~~항목~~ — 제외(사용자 결정: 이유)`)으로 적는다. 이 규칙을 바꿀 때는 architect 로드맵 항목도 함께 고친다. 이 저장소의 일이 아닌 행(절차·답변·다른 저장소 일)은 넣지 않는다.

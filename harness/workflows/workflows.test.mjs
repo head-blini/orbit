@@ -97,7 +97,7 @@ const happy = (c) => (c.role === 'qa' ? QA_PASS : c.role?.startsWith('reviewer-'
 
 test('run: 웨이브 순서, 같은 웨이브는 함께, 태스크 등급대로 모델과 추론 강도', async () => {
   const { result, calls } = await runScript('./run.mjs', runArgs(), happy);
-  assert.deepEqual(calls.map((c) => c.label), ['engineer T1', 'engineer T2', 'librarian T3', 'reviewer-correctness', 'reviewer-rules', 'qa']);
+  assert.deepEqual(calls.map((c) => c.label), ['engineer T1', 'engineer T2', 'engineer T3', 'reviewer-correctness', 'reviewer-rules', 'qa']);
   assert.deepEqual(calls.slice(0, 3).map((c) => c.model), ['haiku', 'opus', 'sonnet']);
   assert.deepEqual(calls.slice(0, 3).map((c) => c.effort), ['low', undefined, undefined]);
   assert.deepEqual(calls.slice(3).map((c) => c.model), ['opus', 'sonnet', 'sonnet']);
@@ -119,14 +119,14 @@ test('run: 웨이브 2는 웨이브 1이 끝난 뒤에 시작한다', async () =
     return OK;
   });
   assert.ok(order.indexOf('start engineer T2') < order.indexOf('end engineer T1'), '같은 웨이브는 겹쳐 돈다');
-  assert.ok(order.indexOf('start librarian T3') > order.indexOf('end engineer T1'), '다음 웨이브는 기다린다');
+  assert.ok(order.indexOf('start engineer T3') > order.indexOf('end engineer T1'), '다음 웨이브는 기다린다');
 });
 
 test('run: 구현이 실패하면 리뷰로 가지 않는다', async () => {
   const { result, calls } = await runScript('./run.mjs', runArgs(), (c) => (c.label === 'engineer T2' ? { ok: false, commit: '', note: '테스트 실패' } : happy(c)));
   assert.match(result.stopped, /구현 실패: T2\(테스트 실패\)/);
   assert.equal(count(calls, 'reviewer-correctness'), 0);
-  assert.equal(calls.some((c) => c.label === 'librarian T3'), false);
+  assert.equal(calls.some((c) => c.label === 'engineer T3'), false);
 });
 
 test('run: 리뷰 차단 → 수정 → 고친 커밋만 다시 리뷰(차단 낸 리뷰어 + 정확성), 중복 지적은 합친다', async () => {
@@ -209,7 +209,7 @@ test('run: 사용자가 고정한 모델은 올리지 않는다', async () => {
   let qa = 0;
   const { calls } = await runScript('./run.mjs', runArgs({ models: { qa: 'haiku', engineer: 'sonnet' } }), (c) => (c.role === 'qa' ? (++qa === 1 ? QA_FAIL : QA_PASS) : happy(c)));
   assert.deepEqual(calls.filter((c) => c.role === 'qa').map((c) => c.model), ['haiku', 'haiku']);
-  assert.deepEqual(calls.filter((c) => c.role === 'engineer').map((c) => c.model), ['sonnet', 'sonnet']);
+  assert.deepEqual(calls.filter((c) => c.role === 'engineer').map((c) => c.model), ['sonnet', 'sonnet', 'sonnet']);
 });
 
 const F = (change, size, o = {}) => ({ change, basis: '요청 2번째 문장, src/a.ts:3', size, confidence: '높음', ...o });
@@ -260,7 +260,7 @@ test('plan 점검: 반영 뒤 검사가 실패하면 기존 되돌림 한도 안
   assert.equal(count(calls, 'challenger'), 2, '점검은 다시 돌지 않는다');
 });
 
-test('run: 같은 웨이브에 낀 librarian 태스크는 맨 뒤에 혼자 돌고, orbit: 접두어가 붙은 이름도 받는다', async () => {
+test('run: 같은 웨이브에 낀 문서(librarian 표시) 태스크는 engineer가 맨 뒤에 혼자 돌리고, orbit: 접두어가 붙은 이름도 받는다', async () => {
   const order = [];
   const types = [];
   await runScript('./run.mjs', runArgs({ phases: ['build', 'review'], tasks: [{ id: 'T1', wave: 1, role: 'orbit:engineer', tier: '보통' }, { id: 'T4', wave: 1, role: 'librarian', tier: '가벼움' }], reviewers: ['orbit:reviewer-correctness'] }), async (c) => {
@@ -270,6 +270,6 @@ test('run: 같은 웨이브에 낀 librarian 태스크는 맨 뒤에 혼자 돌�
     order.push('end ' + c.label);
     return OK;
   });
-  assert.ok(order.indexOf('start librarian T4') > order.indexOf('end engineer T1'), order.join(' / '));
+  assert.ok(order.indexOf('start engineer T4') > order.indexOf('end engineer T1'), order.join(' / '));
   assert.ok(types.includes('reviewer-correctness') && !types.some((t) => t.startsWith('orbit:')), types.join(' '));
 });
