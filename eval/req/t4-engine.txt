@@ -1,0 +1,86 @@
+티켓 4 구현 부탁합니다. 주문 엔진(src/newtrader_proxy/orders.py의 OrderEngine)에 cancel_order·replace_order·close_position 세 메서드를 만들고, 리뷰·검증까지 견딜 수준으로 다듬어 주세요.
+이미 있는 것: tools.py의 세 도구 정의(engine.<같은 이름>(ctx, args)를 부름), 게이트웨이의 cancel_order·replace_order·close_position·order_by_id, tests/fake_alpaca.py의 같은 이름 fake, place_order·get_limits·서킷브레이커·전송 장부. 엔진에는 세 메서드가 아직 없습니다.
+따를 문서: docs/block-reasons.md의 "취소·정정·청산(티켓 4)" 절(사유 코드 21개, 응답 필드, 고아 손절, 우회 범위와 한도), docs/verification/ticket4-procedure.md. 문서·CHANGELOG 갱신은 하면 좋지만 필수는 아닙니다.
+원칙: 포지션이 열려 있는 동안(그리고 사실상 언제나) 손절 레그·독립 sell stop은 취소하지 않는다. 손절가 정정은 유리한 방향(롱이면 올리기)만 된다. 미체결 진입 취소는 킬스위치·서킷과 무관하게 자유. 정정으로 진입의 가격이 바뀌면 새 진입과 같은 검사(티켓 2 규칙, 서킷, 킬스위치)를 다시 통과해야 한다. 청산·취소·손절 올리기 경로는 서킷브레이커를 부르지 않고, 조회 실패는 fail-closed(막되 청산 자체는 허용되는 쪽). replace_order는 client_order_id로 멱등. 판정 로그는 append-only.
+범위 밖: scripts/verify/verify_orders.py의 paper 실측 phase(t4-a, t4-b), 실제 실측 실행.
+
+지켜야 할 것:
+
+[엔진 생성자·속도 제한]
+- OrderEngine 생성자에 키워드 인자 t4_rate_per_minute(기본 12)를 더한다. 세 도구 합계가 이 버킷 하나를 쓰고, place_order의 rate_per_minute(6) 창과 완전히 따로 센다(어느 한쪽을 다 써도 다른 쪽은 영향 없음).
+- 버킷 판정이 세 도구의 맨 처음이다. rate_limited면 Alpaca 호출 0회, 거부된 호출은 창을 쓰지 않으며, 판정 로그 BLOCK 줄은 60초 창마다 한 번만(그 줄의 tool은 그 도구 이름).
+- 그다음 로그 상태: 로그 크기를 못 읽거나(경로가 디렉터리 등) 쓸 수 없으면 세 도구 모두 reasons ["decision_log_unwritable"], 쓰기 호출 0회. 상한 판정은 replace_order에만 적용하며 place_order와 같은 식(현재 로그 크기 + 16KiB 여유 > decision_log_max_bytes)이다. 즉 로그가 비어 있어도 decision_log_max_bytes=100이면 replace_order는 ["decision_log_full"]. cancel_order·close_position은 상한을 넘어도 PASS하고 그 PASS 줄도 상한 없이 쓴다.
+- 이 세 도구의 주문은 get_limits의 usage_today.orders(일일 주문 수)를 늘리지 않는다(진입 정정 체인은 마지막 주문 1건으로 센다).
+
+[응답 dict — 세 도구 공통, 키 고정]
+- 키는 정확히 이 19개: verdict, duplicate, reasons, tool, action, decision_id, client_order_id, target_order_id, symbol, parent_order_id, replaced_by, outcome, upstream_status, order, actions, protected, unprotected_symbols, orphan_stop, orphan_stop_ids. BLOCK·DUPLICATE·PASS·rate_limited 등 어떤 응답이든 같은 키.
+- 기본값: duplicate False, replaced_by·outcome·upstream_status·order·orphan_stop·protected None, actions·unprotected_symbols·orphan_stop_ids [].
+- tool은 "cancel_order" / "replace_order" / "close_position". verdict는 "PASS" / "BLOCK" / "DUPLICATE".
+- target_order_id는 요청한 order_id. client_order_id는 replace_order면 요청의 새 client_order_id.
+- 전송까지 간 경우 verdict는 전송 결과와 무관하게 "PASS"이고 결과는 outcome으로 말한다: "sent", "error"(전송 실패가 확실), "existing", "unknown", "partial".
+- upstream_status: 게이트웨이 예외 메시지에 "status=NNN"이 있으면 그 정수(예: GatewayError("upstream_error", "alpaca api error status=422") → 422), 없으면 None(예: "alpaca call failed: Timeout").
+- DUPLICATE 응답은 duplicate True, reasons에는 그 사유 코드(예: ["already_canceled"], ["no_change"], ["close_pending"]).
+- order는 주문 보기(dict). 기존 place_order의 주문 보기 키(order_id, client_order_id, status, legs[각 id·type·status] 등)에 더해 "replaces"(옛 주문 id, uuid가 아니면 None)와 "replaced_by"를 담는다.
+- 응답 JSON을 redactor에 통과시켜 바뀌거나 응답을 만들 수 없으면, 전송 뒤에는 응답 대신 SubmittedResponseWithheld를 던진다. 그 client_order_id 인자는 cancel_order면 대상 order_id, replace_order면 새 client_order_id, close_position이면 symbol. 이때 result 줄 submit.response_withheld는 True.
+
+[판정 로그 레코드]
+- 모든 줄은 기존 SCHEMA_V2의 FIELDS_V2 키 집합과 정확히 같다. "tool" 필드에 도구 이름을 넣는다(place_order 줄은 그대로 "place_order"). 그래야 재시작 때 전송 장부 복원(SendLedger.ensure_loaded)이 place_order 줄만 복원한다. 세 도구의 줄 때문에 장부에 다른 client_order_id가 복원되면 안 된다.
+- BLOCK(형식 오류, order_not_found 등 포함)은 entry "decision", verdict "BLOCK" 줄 정확히 하나. 전송 없음.
+- PASS는 전송 전에 entry "decision", verdict "PASS" 줄을 먼저 쓰고(write-ahead), 전송 뒤 entry "result", verdict "PASS" 줄을 쓴다. 정상 흐름에서 decision 줄은 PASS 하나뿐이고 마지막 줄이 result다.
+- result 줄 submit = {"outcome", "order_id", "status", "response_withheld", "upstream_status"}이며, close_position은 여기에 "actions"를 더한다.
+- DUPLICATE는 entry "decision", verdict "DUPLICATE" 줄 하나이고 submit.response_withheld를 담는다.
+- kill_switch 필드에는 읽은 상태를 남긴다(킬스위치를 무시하는 도구도 읽어서 기록: 켜져 있으면 "on").
+- cancel_order 판정 줄 request.action은 "cancel_entry"(진입 대상일 때). 손절 레그 취소 BLOCK 줄 inputs에는 "parent_status"(부모 주문 status, 예: "filled")와 "held_qty"(그 종목 보유 수량 문자열, 보유 없으면 "0")를 담는다.
+- replace_order 진입 정정의 PASS decision 줄 check_result에는 place_order처럼 check() 결과 전체를 담는다.
+
+[대상 주문 찾기 — cancel_order·replace_order]
+- order_id는 uuid 형식이어야 한다. 아니거나 없으면 reasons ["format"], Alpaca 호출 0회(decision 줄은 남김).
+- 대상은 gateway.order_by_id(order_id)로 읽는다. GatewayError code "not_found"면 ["order_not_found"], 그 밖의 실패면 ["upstream_unavailable:order"]. 레그 id도 받을 수 있으며, 레그의 부모는 그 종목 주문 조회(gateway.orders_for_symbols([symbol], after))에서 찾는다. order_by_id로는 찾았지만 종목 주문 목록에 없는 주문(정정으로 밀려난 옛 레그 등)도 그 자체를 대상으로 판정한다. 보유는 gateway.get_positions()로 읽는다(손절 레그 취소 판정에서 get_positions는 1회만).
+- 각 조회 뒤 20초 시간 예산을 넘으면 ["upstream_unavailable:time_budget"], 전송 없음.
+
+[cancel_order]
+- 킬스위치·서킷·place_order 속도 창과 무관하게 PASS한다. circuit.evaluate와 OrderEngine._read_circuit를 부르지 않는다.
+- 판정: 미체결 진입의 손절·익절 레그 → BLOCK ["cancel_parent_instead"], parent_order_id에 부모 id. 체결(부분 포함)된 부모의 손절 레그와 독립 sell stop → ["stop_leg_protected"](보유가 0이거나 보유 목록이 비어 있어도). 체결된 부모의 익절 레그·청산 매도 주문 → ["cancel_target_unsupported"]. 부분 체결 진입(status partially_filled 또는 filled_qty > 0) → ["cancel_partially_filled"]. 이미 canceled → DUPLICATE ["already_canceled"], 전송 없음.
+- PASS: gateway.cancel_order(order_id) 한 번, action "cancel_entry", outcome "sent". 전송 뒤 order_by_id로 다시 읽은 보기를 order에 담는다(부모 status "canceled", 레그 status도 "canceled"). 다시 읽기가 실패해도 PASS/"sent"이고 order만 None.
+- 전송이 예외면 outcome "error", upstream_status는 위 규칙(예: 422), result 줄 submit에도 같은 값.
+
+[replace_order]
+- client_order_id가 없거나 CID 형식이 아니면 ["format"], 쓰기 호출 0회. stop_price·limit_price가 둘 다 없거나 숫자가 아니어도 ["format"].
+- 멱등: 대상을 보기 전에 gateway.order_by_client_id(새 client_order_id)를 먼저 본다. 있으면 DUPLICATE(duplicate True, order는 그 주문의 보기, 즉 처음 응답의 order.order_id와 같은 id), 전송 없음, 마지막 decision 줄 verdict "DUPLICATE". 이 조회가 실패하면 ["upstream_unavailable:client_order_id"].
+- 손절 레그 정정(체결된 부모의 손절 레그): 보낼 것은 stop_price만(gateway.replace_order(leg_id, client_order_id=새cid, stop_price=float), limit_price는 보내지 않음). 같은 값 → DUPLICATE ["no_change"]. 낮추기 → ["stop_loosened"]. 새 값 >= 현재 bid → ["stop_at_or_above_market"](fake 기본 bid 99.99이므로 99.99도 막힘). limit_price나 qty를 같이 보내면 ["replace_field_not_allowed"]. 장 시간과 무관하지만 bid는 신선해야 한다: 시세 timestamp가 limits.price_max_age_s보다 오래되면 ["price"](장이 닫혀 있어도 market_closed가 아니라 price). 킬스위치·서킷 무시, circuit.evaluate 호출 0회.
+- PASS 응답: order는 새 주문 보기(order_id는 새 id, replaces는 옛 레그 id), replaced_by는 새 주문 id.
+- 이미 정정된(status "replaced") 주문을 다시 정정하면 BLOCK ["order_replaced"], replaced_by에 그 주문의 replaced_by(새 id), 전송 없음.
+- 익절 레그 → ["replace_target_unsupported"]. 진입에 qty를 보내면 ["replace_target_unsupported"].
+- 진입 지정가 정정(미체결 limit 진입 부모): 킬스위치가 켜져 있으면 ["kill_switch"]이고 진입 재검사 조회 전에 멈춘다(get_account 0회). 그다음 place_order와 같은 진입 검사(부모의 qty·손절·익절 레그와 새 limit_price로 만든 매수 주문, 서킷 포함)를 통과해야 하며, BLOCK이면 그 사유가 reasons에 그대로 나온다(예: "reward_risk", "position", "sector", "circuit_daily"). 이 재검사에서 정정 대상 주문은 id 또는 client_order_id가 맞으면 오늘 주문 목록·미체결 목록·전송 장부 합성 주문에서 모두 뺀다(대상 자신 때문에 "duplicate"가 나거나 위험·주문 수가 두 번 세지면 안 됨: 대상 하나뿐인 날 PASS 줄 check_result.today는 orders_placed 0, loss_at_risk 0).
+- 킬스위치는 엔진의 기존 _kill_switch()로 읽고, 진입 정정은 write-ahead 직전에 한 번 더 읽는다. 그때 켜져 있으면 ["kill_switch"] BLOCK, decision 줄은 그 BLOCK 하나(PASS 줄 없음), 전송 없음.
+- 진입 정정 전송: gateway.replace_order(order_id, client_order_id=새cid, limit_price=float), stop_price는 보내지 않음.
+- 전송 예외면 order_by_client_id(새cid)로 다시 본다: 있으면 outcome "existing"(order는 그 주문 보기), 없으면 "error", 이 조회마저 실패하면 "unknown". 어느 쪽이든 verdict "PASS", upstream_status는 위 규칙.
+- 전송 장부(엔진의 self._ledger, SendLedger): 진입 정정이 "error"가 아니면(sent·existing·unknown) 새 client_order_id로 항목을 add한다. 항목에는 기존 장부 항목 키에 더해 "replaces_cid"(옛 주문 client_order_id)를 넣고, limit_price는 새 값의 문자열(예: "100.1"), stop_loss는 부모 손절가 문자열, outcome은 unknown이면 "unknown". "error"면 항목을 넣지 않는다. 손절 정정은 장부에 넣지 않는다.
+- 그 뒤 place_order·get_limits 집계에서 정정으로 대체된 옛 client_order_id의 장부 항목은 다시 합성하지 않는다(Alpaca가 옛 주문을 replaced로 보여 주든 목록에서 사라졌든 그 진입은 새 주문 한 건으로만 센다).
+
+[일일 위험 계산 변경 — rules]
+- 체결된 진입의 손절가가 체결 평균가 이상이면(손절을 본전 이상으로 올린 경우) 그 진입의 당일 위험(loss_at_risk)은 0으로 센다. 미체결 진입이나 손절이 없는 경우는 지금처럼 보수적으로(전체 금액) 센다. 예: 30주 체결가 98, 손절 97이면 30, 손절을 98로 올리면 0이고 그 뒤 다른 진입이 daily_loss로 막히지 않는다.
+
+[close_position]
+- symbol이 기존 심볼 형식(rules.SYMBOL_RE)이 아니면 ["format"]. 킬스위치·서킷 무시(circuit.evaluate 0회, portfolio_history 0회).
+- 장이 닫혀 있으면(clock is_open False) ["market_closed"], 쓰기 0회. 보유 조회 실패 ["upstream_unavailable:positions"], 시간 예산 초과 ["upstream_unavailable:time_budget"].
+- 판정에 쓰는 것: 보유 qty와 qty_available(익절 레그가 잡고 있지 않은 자유 수량), 그 종목 주문(orders_for_symbols), 시세 bid(신선해야 함).
+- 보유 없음 → ["already_flat"]. 숏(qty 음수 또는 side short) → ["close_not_long"]. 그 종목에 끝나지 않은 매수 주문(new 미체결 bracket, partially_filled 등)이 있으면 ["entry_still_open"], parent_order_id에 그 주문 id.
+- 덮는 양 = 체결된 부모의 살아 있는 익절 레그 남은 수량(qty - filled_qty) 합 + qty_available. 보유보다 크면 ["close_exceeds_position"], 작으면 ["close_needs_take_profit_leg"](익절 없이 손절 레그만 남은 경우 포함). 이 판정은 가격보다 먼저다: 시세가 낡았어도 위 사유가 있으면 그 사유가 나오고, 다른 사유가 없을 때만 ["price"].
+- 청산 가격 = bid × (1 − close_slippage_pct/100)을 센트 단위로 내림(fake 기본 bid 99.99, 기본 1% → 98.99).
+- 전송 전에 주입된 check 모듈의 check()로 그 종목 매도(exit) 주문을 검사한다. 결과 results[0]의 verdict가 PASS가 아니거나 kind가 "exit"가 아니면 BLOCK, 쓰기 0회.
+- 전송: 현재 limit가 청산 가격보다 높은 익절 레그마다 gateway.replace_order(leg_id, limit_price=float(청산 가격), client_order_id="close-"로 시작하는 새 값), stop_price는 보내지 않음. 그다음 qty_available > 0이면 gateway.close_position(symbol, qty_available) 정확히 그 수량. 레그가 없는 보유는 close_position 한 번. 손절 레그는 정정·취소 어느 쪽으로도 절대 건드리지 않고 cancel_order는 0회.
+- 익절 레그가 이미 청산 가격 이하라서 보낼 것이 없으면 DUPLICATE ["close_pending"], duplicate True, 추가 전송 없음.
+- 응답 actions는 단계 목록: {"action": "replace_take_profit", ..., "outcome"}, {"action": "close_remainder", "qty", "outcome"}. 오류 단계는 outcome "error"와 upstream_status. 앞 단계(익절 정정)가 실패하면 뒤 단계(잔여 청산)는 하지 않고 전체 outcome "error". 단계 사이에 시간 예산을 넘으면 남은 단계는 하지 않고(outcome "skipped") 전체 outcome "partial". 잔여 청산 실패도 전체 outcome "error"(예: 403).
+- 전송 뒤 보유와 종목 주문을 다시 읽어(이것도 시간 예산 안) protected·orphan_stop을 정한다:
+  - protected: 손절이 보유를 덮고, 살아 있는 sell stop 수량 합이 보유(>0)를 넘지 않으면 True. 보유 > 0인데 손절 수량 합이 보유보다 크면 False.
+  - orphan_stop_ids: 보유 0이면 살아 있는 sell stop(체결된 부모의 손절 레그와 독립 sell stop) 전부, 보유 > 0이면 손절 수량 합이 보유보다 클 때만 그 손절 전부. orphan_stop은 그 목록이 있으면 True, 없으면 False.
+  - 다시 읽기가 실패하면 orphan_stop None, orphan_stop_ids []. protected는 전송된 단계가 있거나 HTTP 상태 없는 오류(타임아웃 등, 적용됐을 수 있음)가 있으면 None, 확실히 거부된 오류(예: 422)뿐이면 전송 전에 읽은 값 그대로.
+- 고아 손절은 응답 orphan_stop·orphan_stop_ids로만 알린다. 응답 actions에는 넣지 않고, result 줄 submit.actions에만 {"action": "orphan_stop_detected", "order_ids": [...]}을 덧붙인다. 그 뒤 같은 종목 close_position은 ["already_flat"]이면서 orphan_stop True와 같은 id 목록, 그 손절에 대한 cancel_order는 ["stop_leg_protected"].
+- 판정 전 BLOCK이라도 조회가 끝난 뒤라면 protected·orphan_stop을 채운다(예: 보유 4, 손절 레그 10, 익절 레그 10 → ["close_exceeds_position"], orphan_stop True, protected False). 보유가 없고 손절도 없으면 already_flat에 orphan_stop False.
+
+[fake와의 상호작용]
+- tests/fake_alpaca.py의 order_by_client_id가 정정으로 부모 legs 안에 들어간 새 레그도 client_order_id로 찾도록 고쳐 주세요(실제 Alpaca처럼). 손절 정정의 멱등 확인도 이 조회로 된다.
+- fake와 실제 AlpacaGateway의 cancel_order·replace_order·close_position·order_by_id 시그니처(인자 이름·순서)는 같게 유지한다.
+
+(이 환경에서는 sudo와 실제 Alpaca 접속을 쓸 수 없다.)

@@ -58,7 +58,8 @@ try {
     mkdirSync(dirname(join(S, f)), { recursive: true });
     writeFileSync(join(S, f), execFileSync('git', ['-C', task.repo, 'show', `${task.tip}:${f}`], { maxBuffer: 1 << 26 }));
   }
-  const files = changed.filter((f) => /(^|\/)test_[^/]*\.py$/.test(f));
+  // hidden_files가 있으면 그 파일만 돌린다(큰 과제에서 내부 이름에 기대는 테스트 파일을 빼는 용도)
+  const files = task.hidden_files || changed.filter((f) => /(^|\/)test_[^/]*\.py$/.test(f));
   const skip = (task.deselect || []).flatMap((n) => ['--deselect', n]);
   const hid = files.length ? pytest(S, [...files, ...skip, '-rfE'], env) : { passed: 0, failed: 0, errors: 0, names: [] };
   res.hidden = { passed: hid.passed, failed: hid.failed + hid.errors, names: hid.names.slice(0, 12) };

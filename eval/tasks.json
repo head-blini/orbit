@@ -92,5 +92,58 @@
   "tip": "6f1228a3225c4f7f49edb6ce6b358f94c9e26a92",
   "size": "medium",
   "deselect": []
+ },
+ {
+  "id": "t3-engine",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "620f4b3ba84f64c5b487f1bdf94e3a878d9ade3e",
+  "tip": "3080b82828ea9dce79265f3fc2b6d01f287982a6",
+  "size": "hard",
+  "timeout": 9000,
+  "hidden_files": [
+   "tests/test_circuit.py",
+   "tests/test_circuit_engine.py",
+   "tests/test_config.py",
+   "tests/test_fills.py",
+   "tests/test_order_engine.py",
+   "tests/test_rule_table.py"
+  ],
+  "deselect": [
+   "tests/test_circuit_engine.py::test_read_circuit_unexpected_exception_becomes_internal_block"
+  ],
+  "weak": "정답 테스트 상당수가 정답의 함수 이름·호출 순서에 묶여 있어 요청문이 명세에 가깝다. 설계 판단보다 명세를 정확히 따르는지를 본다."
+ },
+ {
+  "id": "t4-engine",
+  "repo": "/Users/leedokyoung/projects/new_trader",
+  "base": "11c330221117a58faaa8b9fa011a5b405bd8601a",
+  "tip": "b3af7168a76334a482e800e6d8422aaa81fce60b",
+  "size": "hard",
+  "timeout": 10800,
+  "hidden_files": [
+   "tests/test_ticket4_cancel.py",
+   "tests/test_ticket4_close.py",
+   "tests/test_ticket4_common.py",
+   "tests/test_ticket4_replace.py"
+  ],
+  "deselect": [
+   "tests/test_ticket4_common.py::test_place_bucket_exhausted_does_not_touch_t4_bucket",
+   "tests/test_ticket4_common.py::test_t4_bucket_allows_12_then_blocks_13th_and_logs_once_per_window",
+   "tests/test_ticket4_common.py::test_t4_rate_per_minute_is_configurable",
+   "tests/test_ticket4_common.py::test_t4_gate_",
+   "tests/test_ticket4_common.py::test_record_tool_defaults_to_place_order_and_uses_c_tool",
+   "tests/test_ticket4_common.py::test_t4_response_fixed_keys_and_defaults",
+   "tests/test_ticket4_common.py::test_t4_view_adds_replace_links_and_leg_fields",
+   "tests/test_ticket4_common.py::test_upstream_status",
+   "tests/test_ticket4_common.py::test_t4_write_ahead_",
+   "tests/test_ticket4_common.py::test_entry_checks_",
+   "tests/test_ticket4_common.py::test_t4_locate_",
+   "tests/test_ticket4_cancel.py::test_c20_c25_cancel_ignores_kill_switch_circuit_and_place_rate[place_bucket]",
+   "tests/test_ticket4_cancel.py::test_cancel_response_that_cannot_be_built_is_withheld",
+   "tests/test_ticket4_cancel.py::test_cancel_duplicate_with_secret_or_broken_view_is_withheld",
+   "tests/test_ticket4_close.py::test_close_response_that_cannot_be_built_is_withheld",
+   "tests/test_ticket4_replace.py::test_replace_response_with_broken_view_is_withheld"
+  ],
+  "weak": "내부 헬퍼에 기대는 테스트 26개를 뺐다. 남은 102개도 정답 설계에 많이 묶여 요청문이 명세에 가깝다. 긴 명세를 빠짐없이 따르는지를 본다."
  }
 ]

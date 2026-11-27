@@ -45,7 +45,8 @@ else
     > "$W/out/$id.json" 2> "$W/out/$id.err" &
 fi
 pid=$!
-( sleep 3000; kill $pid 2>/dev/null ) & dog=$!
+limit=$(t timeout); [ "$limit" = undefined ] && limit=3000
+( sleep "$limit"; kill $pid 2>/dev/null ) & dog=$!
 wait $pid; rc=$?
 kill $dog 2>/dev/null
 echo "exit=$rc seconds=$(( $(date +%s) - start ))" > "$W/out/$id.time"
