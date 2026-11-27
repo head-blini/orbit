@@ -53,8 +53,9 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 |---|---|---|
 | quick | 버그 하나, 작은 수정, 파일 1~3개 | **만드는 1명 + 검증 1명**([SLIM]): engineer(원인 파악·구현·테스트·로드맵 갱신까지 한 맥락에서) → qa(독립 검증) → (배운 것이 있으면) engineer가 `docs/solutions/<주제>.md` 기록 (UI 수정이면 designer 시각 리뷰와 디자인 루프 추가). main 대비 문서만 바뀐 run(하네스 agents·skills `.md` 포함, 판정 기준은 gate 스킬)은 qa를 생략할 수 있다: Lead가 `git merge --no-ff orbit/<id>` 뒤 `check ship`의 `PASS docs-only`를 확인하고 done으로 쓴다 |
 | standard | 일반 기능 | (researcher) → architect ⇄ plan-checker → engineer ×N → reviewer(최대 2명) → qa → librarian. 프로필·작업에 따라 designer·data·devops 추가 |
-| full | 새 프로젝트, 큰 기능, 보안 민감(인증·결제·개인정보·외부 입력·토큰·에이전트 설정(H8 대상)) | 전체: (researcher) → product → designer/data(병렬) → architect ⇄ plan-checker → engineer ×N → reviewer 패널 → qa → security → devops(배포가 있을 때) → librarian |
+| full | 새 프로젝트, 보안 민감(인증·결제·개인정보·토큰·비밀값을 다루는 코드, 밖에서 들어오는 입력을 받는 새 경로, 에이전트 설정(H8 대상)) | 전체: (researcher) → (product) → designer/data(병렬) → architect ⇄ plan-checker → engineer ×N → reviewer(최대 3명) → qa → security → devops(배포가 있을 때) → librarian |
 
+- **full은 위 조건에 실제로 해당할 때만이다.** 기능이 크다, 돈·주문 같은 중요한 일을 다룬다, 실수하면 위험하다는 이유만으로는 full이 아니다: standard로 한다(실측: 같은 과제를 full로 돌리면 기획·리뷰어 5명·보안 점검이 붙어 구현이 전체의 30%뿐이었고 결과는 한 명이 한 것과 같았다).
 - 애매하면 작은 쪽으로 시작한다. 작업 중 규모가 커지면 트랙을 올리고 STATE.json에 이유를 적는다.
 - **[SLIM] quick은 두 번 부르고 끝낸다.** 작은 일에서는 역할 사이의 인계가 일 자체보다 비싸다(실측: 5줄 수정에 비용의 74%가 조율이었다). 그래서 architect·plan-checker·리뷰어를 부르지 않는다.
   - **절차는 `orbit:quick` 스킬에 있다.** Lead는 작은 일이면 이 스킬(router) 대신 그것만 부른다. 여기서 quick으로 정해졌으면 `orbit:quick`을 불러 그대로 따른다. 요지: engineer 한 번(요청 원문, READ·WRITE 없음) → qa 한 번(같은 요청 원문, VERIFY.md) → 합치기 → 끝 보고. 묻지 않는다.
@@ -77,8 +78,9 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
   - 예외: 로드맵과 무관한 사소한 수정(오타·문구)은 건너뛴다. `ROADMAP.md`는 `*.md`이므로 quick 문서 전용 판정을 깨지 않는다.
   - 미룸: 요구 추적표에서 범위 밖으로 뺀 요구는 기본으로 `- [ ]` 항목(나중에 할 일)으로 남긴다. 이미 있으면 다시 넣지 않는다. 사용자가 "안 한다"고 명시한 요구만 취소선(`- ~~항목~~ — 제외(사용자 결정: 이유)`)으로 적는다. 이 규칙을 바꿀 때는 architect 로드맵 항목도 함께 고친다. 이 저장소의 일이 아닌 행(절차·답변·다른 저장소 일)은 넣지 않는다.
 - **[REQ]** 요구 추적표(product가 BRIEF에 쓰는 표) 적용 트랙.
-  - full: 항상 적용한다. N/M/K 줄은 `plan` 질문에 붙인다(§4 [SCOPE]).
-  - standard: 요청이 요구 문서(스펙·요구 목록)를 구현하라고 가리킬 때만 적용한다. 그때는 architect 전에 product를 부르고, N/M/K 줄은 PLAN 승인 질문에 붙인다(standard에는 BRIEF 승인이 없다).
+  - product는 **범위를 잘라야 할 때만** 부른다: 새 프로젝트이거나, 요청이 저장소 안의 요구 문서(스펙·요구 목록 파일)를 구현하라고 가리킬 때. 요청 자체가 무엇을 만들지 조목조목 적은 명세면 product를 부르지 않고 그 원문을 architect에게 그대로 넘긴다(트랙과 무관).
+  - full: product를 불렀으면 적용한다. N/M/K 줄은 `plan` 질문에 붙인다(§4 [SCOPE]).
+  - standard: 위 조건으로 product를 불렀을 때만 적용하고, N/M/K 줄은 PLAN 승인 질문에 붙인다(standard에는 BRIEF 승인이 없다).
   - quick: 적용하지 않는다. 요구 문서를 구현하라는 요청은 quick으로 분류하지 않는다.
 - **트랙 상향(H8)**: CLAUDE.md, `.claude/` 폴더, `.mcp.json`, `harness/hooks/`(관문), 플러그인 매니페스트(`.claude-plugin/`)를 바꾸거나 외부 스킬을 들이는 작업은 항상 full이다. 관문은 full 트랙과 `config` 승인이 없으면 CLAUDE.md·`.claude/` 폴더·`.mcp.json` 쓰기를 막는다. 플러그인의 agents·skills 본문(.md)만 바꾸는 작업은 full 강제가 아니고 크기대로 트랙을 고른다([REVIEW-MAX2] 참고).
 
@@ -171,9 +173,9 @@ run을 만들기 전에 두 파일을 읽는다. 없으면 전부 기본값이�
 - Lead는 긴 산출물(PLAN.md·DESIGN.md·BRIEF.md)을 통째로 Read하지 않는다. 판정은 `check` 출력으로 보고, 승인 질문에 필요한 절(목표·태스크 표·위험)만 줄 범위로 읽는다. 읽은 것은 세션이 끝날 때까지 턴마다 다시 읽힌다.
 - 역할을 직접 부를 때(Workflow를 쓸 수 없을 때)의 구현 웨이브·worktree 격리·리뷰 파일 준비 절차는 이 스킬 폴더의 `manual.md`에 있다. 그때만 Read한다.
 - review: diff에 맞는 리뷰어만 고른다(아래 규칙). 조율 스크립트에는 고른 역할 이름을 `reviewers`로 넘긴다.
-  - **[REVIEW-MAX2]** standard 트랙의 리뷰는 최대 2명이다: reviewer-correctness와, diff에 가장 맞는 리뷰어 1명. 전체 패널(기본 4 + 조건부)은 full 트랙에서만 돌린다. 하네스 agents·skills 본문이 바뀐 standard run(다른 파일이 같이 바뀌어도 H8 대상이 없으면)의 두 번째 리뷰어는 reviewer-rules다(관문 약화를 본다).
-  - full 트랙 기본 패널: reviewer-correctness, reviewer-tests, reviewer-maintainability, reviewer-rules.
-  - 조건부(full 트랙에서 켜진 것만 추가): reviewer-performance(성능 민감 코드), reviewer-accessibility(UI 변경), reviewer-data(DB·마이그레이션 변경, data 역할이 꺼져 있을 때 최소 점검), reviewer-idiom(`profile.json`의 `stack`에 맞는 언어·프레임워크 관용구).
+  - **[REVIEW-MAX2]** standard 트랙의 리뷰는 최대 2명이다: reviewer-correctness와, diff에 가장 맞는 리뷰어 1명. full 트랙은 최대 3명이다: reviewer-correctness, reviewer-tests, 그리고 diff에 가장 맞는 1명(하네스·설정이 바뀌면 reviewer-rules, 그 밖에는 아래 조건부 중 하나나 reviewer-maintainability). 하네스 agents·skills 본문이 바뀐 standard run(다른 파일이 같이 바뀌어도 H8 대상이 없으면)의 두 번째 리뷰어는 reviewer-rules다(관문 약화를 본다).
+  - **수정 권고는 이 run에서 고치지 않는다.** 리뷰가 PASS면(차단 0) 권고·참고 때문에 engineer를 다시 부르지 않는다(커밋이 바뀌면 qa·security를 전부 다시 돌려야 한다. 실측: 권고 3건 반영에 engineer·qa·security가 한 번씩 더 돌았다). 끝 보고에 "리뷰 권고 n건: REVIEW.md" 한 줄만 남긴다.
+  - 세 번째 리뷰어 후보(full 트랙, 켜진 것 중 하나만): reviewer-performance(성능 민감 코드), reviewer-accessibility(UI 변경), reviewer-data(DB·마이그레이션 변경, data 역할이 꺼져 있을 때 최소 점검), reviewer-idiom(`profile.json`의 `stack`에 맞는 언어·프레임워크 관용구).
 - qa: GOAL에 플러그인 루트 절대 경로(gate 스킬에 보이는 `gate.mjs` 경로에서 `hooks/gate.mjs`를 뗀 것)를 적는다. 브라우저 도구가 없는 세션에서 qa가 `scripts/browse.mjs`로 화면을 직접 조작한다. "브라우저 도구가 없어 사용자 점검으로 넘김"은 이 수단을 써 본 뒤에만 한다.
 - designer·data·devops·security-deep·qa-mobile은 §1 병합 결과가 켜짐일 때만 부른다.
 - 사용자 틀(designer가 켜진 UI 작업): Lead가 gate 스킬에 보이는 `gate.mjs` 절대 경로에서 `hooks/gate.mjs`를 뗀 플러그인 루트를 구하고, 그 아래 `design/house/README.md`가 있는지 Glob으로만 확인하며 README 본문은 읽지 않는다(Windows도 같은 방식). 있고 프로젝트 `design/DESIGN.md`가 `사용자 틀: 쓰지 않음`이 아니면 designer(설계·시각 리뷰)와 사용자 틀 복사 태스크 engineer의 READ에 틀 폴더 절대 경로를 넣는다. 없거나 플러그인 루트를 확인하지 못했으면 넣지 않고(designer는 틀 없음으로 진행) 확인하지 못한 경우는 사용자에게 알린다. designer가 변주를 만들었으면(새 화면·새 방향일 때만) DESIGN 승인 질문에 `design/variants/<run-id>.html` 경로와 브라우저로 여는 법을 적고, 사람이 고른 번호를 GOAL에 주어 designer를 다시 불러 기준 화면을 프로젝트 `design/DESIGN.md`에도 기록하게 한다.
