@@ -25,7 +25,8 @@ const loops = { review: 0, debug: 0, security: 0, ...(A.loops ?? {}) }
 // 사용자가 team.yaml로 고정한 역할은 그 값. 아니면 역할·트랙·태스크 등급으로 정하고, 되돌아올 때마다 한 등급 올린다.
 const TIERS = ['haiku', 'sonnet', 'opus', 'fable']
 const TIER_OF = { 가벼움: 'haiku', 보통: 'sonnet', 어려움: 'opus' }
-const up = (m, n) => TIERS[Math.min(TIERS.length - 1, Math.max(0, TIERS.indexOf(m)) + n)]
+// 최상(fable)은 사용량이 제한돼 있다: 원인 조사(debugger)가 두 번째로 불릴 때만 쓰고, 나머지 역할은 올려도 opus가 끝이다.
+const up = (m, n, cap = 'opus') => TIERS[Math.min(TIERS.indexOf(cap), Math.max(0, TIERS.indexOf(m)) + n)]
 const full = A.track === 'full'
 const base = (role, tier) =>
   role === 'engineer' || role === 'librarian' ? (TIER_OF[tier] ?? 'sonnet')
@@ -33,9 +34,11 @@ const base = (role, tier) =>
   : role === 'reviewer-correctness' || role === 'security' ? 'opus'
   : role.startsWith('reviewer-') ? (full ? 'opus' : 'sonnet')
   : 'sonnet' // qa 등
-const pick = (role, { tier, attempt = 0 } = {}) => A.models?.[role] ?? up(base(role, tier), attempt)
+const pick = (role, { tier, attempt = 0 } = {}) => A.models?.[role] ?? up(base(role, tier), attempt, role === 'debugger' ? 'fable' : 'opus')
 // 추론 강도: 기계적인 일은 낮게, 되돌아온 일과 원인 조사는 높게.
 const effort = (role, { tier, attempt = 0 } = {}) => (role === 'debugger' || attempt > 0 ? 'high' : tier === '가벼움' ? 'low' : undefined)
+const bareRole = (r) => String(r).replace(/^orbit:/, '')
+if (Array.isArray(A.reviewers)) A.reviewers = A.reviewers.map(bareRole)
 const opts = (role, label, phaseTitle, schema, ctx = {}) => {
   const e = effort(role, ctx)
   return { agentType: `orbit:${role}`, label, phase: phaseTitle, schema, model: pick(role, ctx), ...(e ? { effort: e } : {}) }
@@ -52,6 +55,8 @@ const handoff = (role, task, goal, read, write, done) =>
     `DONE WHEN: ${done} 최종 메시지는 30줄 이내.`,
   ].join('\n')
 
+// engineer는 결과 파일을 쓰지 않는다(Claude Code가 서브에이전트의 보고 파일 쓰기를 거부한다). 결과는 구조화 출력으로만 받는다.
+const NO_FILE = '없음(결과는 구조화 출력으로만 돌려준다. 보고 파일을 만들지 않는다)'
 const TASK_SCHEMA = {
   type: 'object',
   properties: {
@@ -114,17 +119,20 @@ const stop = (why) => {
 // ---- 구현: 웨이브 순서대로, 같은 웨이브는 한꺼번에 ----
 if (PHASES.includes('build')) {
   phase('구현')
-  const tasks = A.tasks ?? []
+  const tasks = (A.tasks ?? []).map((t) => ({ ...t, role: t.role ? bareRole(t.role) : t.role }))
+  const lastWave = Math.max(0, ...tasks.map((t) => t.wave))
+  for (const t of tasks) if (t.role === 'librarian' && tasks.some((o) => o !== t && o.wave === t.wave)) t.wave = lastWave + 1
   const waves = [...new Set(tasks.map((t) => t.wave))].sort((a, b) => a - b)
   const done = []
   for (const w of waves) {
     const batch = tasks.filter((t) => t.wave === w)
     const res = await parallel(
       batch.map((t) => () => {
-        const role = t.role === 'librarian' ? 'librarian' : 'engineer'
+        // 구현 단계의 문서 태스크도 engineer가 한다(librarian은 출고 확인을 전제로 해서 이 단계에서 스스로 멈춘다. 실측 3번)
+        const role = 'engineer'
         return agent(
-          handoff(role, t.id, `PLAN.md의 태스크 ${t.id}를 구현하고 검증해 커밋한다.`, [`${D}/PLAN.md`], `${D}/tasks/${t.id}/SUMMARY.md`,
-            'SUMMARY(바꾼 파일, 커밋 해시, 실행한 검증 명령과 출력, 계획과 달라진 점)를 WRITE 경로에 Write했다.'),
+          handoff(role, t.id, `PLAN.md의 태스크 ${t.id}를 구현하고 검증해 커밋한다.`, [`${D}/PLAN.md`], NO_FILE,
+            '태스크의 검증 명령이 통과했고 커밋했다.'),
           opts(role, `${role} ${t.id}`, '구현', TASK_SCHEMA, { tier: t.tier }),
         )
       }),
@@ -193,7 +201,7 @@ if (PHASES.includes('review') && (A.reviewers?.length ?? 0) > 0) {
     log(`리뷰 차단 ${blocking.length}건 → 수정(${loops.review}/${LIMIT.review})`)
     const fix = await agent(
       handoff('engineer', `R-fix${loops.review}`, `리뷰의 차단 지적만 고쳐 커밋한다. 범위를 넓히지 않는다.\n${blocking.map((f) => `- ${f.where}: ${f.problem}${f.suggestion ? ` (제안: ${f.suggestion})` : ''}`).join('\n')}`,
-        [`${D}/PLAN.md`], `${D}/tasks/R-fix${loops.review}/SUMMARY.md`, 'SUMMARY를 WRITE 경로에 Write했다.'),
+        [`${D}/PLAN.md`], NO_FILE, '차단 지적을 고쳐 커밋했다.'),
       opts('engineer', `engineer 리뷰 수정 ${loops.review}`, '리뷰', TASK_SCHEMA, { attempt }),
     )
     if (!fix?.ok) return stop(`리뷰 수정 실패: ${fix?.note ?? '응답 없음'}`)
@@ -213,7 +221,7 @@ if (PHASES.includes('verify')) {
   let attempt = 0
   for (;;) {
     const [qa, sec] = await parallel([
-      () => agent(handoff('qa', null, qaGoal, [`${D}/PLAN.md`], `${D}/VERIFY.md`, 'VERIFY.md 파일을 형식대로 썼고 그 파일의 마지막 줄이 `VERDICT: PASS` 또는 `VERDICT: FAIL`이다(구조화 출력과 별개로 파일에 그 줄을 써야 체크포인트가 읽는다).'), opts('qa', attempt ? `qa 재검증 ${attempt}` : 'qa', '검증', QA_SCHEMA, { attempt })),
+      () => agent(handoff('qa', null, qaGoal, [`${D}/PLAN.md`], `${D}/VERIFY.md`, 'VERIFY.md 파일을 형식대로 썼고(실행한 명령의 출력이 ``` 코드 블록으로 들어 있어야 체크포인트가 통과한다) 그 파일의 마지막 줄이 `VERDICT: PASS` 또는 `VERDICT: FAIL`이다(구조화 출력과 별개로 파일에 그 줄을 써야 체크포인트가 읽는다).'), opts('qa', attempt ? `qa 재검증 ${attempt}` : 'qa', '검증', QA_SCHEMA, { attempt })),
       ...(A.security
         ? [() => agent(handoff('security', null, 'run 브랜치의 변경을 점검한다.', [`${D}/PLAN.md`], `${D}/SECURITY.md`, 'SECURITY.md 파일의 마지막 줄이 `VERDICT: PASS` 또는 `VERDICT: FAIL`이다(구조화 출력과 별개로 파일에 그 줄을 써야 체크포인트가 읽는다).'), opts('security', attempt ? `security 재점검 ${attempt}` : 'security', '검증', SEC_SCHEMA, { attempt }))]
         : []),
@@ -243,7 +251,7 @@ if (PHASES.includes('verify')) {
       attempt++
       log(`보안 차단 ${sec.blocking.length}건 → 수정(${loops.security}/${LIMIT.security})`)
       const fix = await agent(
-        handoff('engineer', `S-fix${loops.security}`, 'SECURITY.md의 차단 이슈만 고쳐 커밋한다.', [`${D}/SECURITY.md`, `${D}/PLAN.md`], `${D}/tasks/S-fix${loops.security}/SUMMARY.md`, 'SUMMARY를 WRITE 경로에 Write했다.'),
+        handoff('engineer', `S-fix${loops.security}`, 'SECURITY.md의 차단 이슈만 고쳐 커밋한다.', [`${D}/SECURITY.md`, `${D}/PLAN.md`], NO_FILE, '차단 이슈를 고쳐 커밋했다.'),
         opts('engineer', `engineer 보안 수정 ${loops.security}`, '검증', TASK_SCHEMA, { attempt }),
       )
       if (!fix?.ok) return stop(`보안 수정 실패: ${fix?.note ?? '응답 없음'}`)

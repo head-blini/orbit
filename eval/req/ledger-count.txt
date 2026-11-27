@@ -1,0 +1,7 @@
+Alpaca 주문 목록/ client_order_id 조회에 방금 보낸 주문이 늦게 뜨는 동안에는 하루 진입 한도(max_trades_per_day)가 뚫림. 한 건 보내고 그게 목록에 안 보이는 사이 세 건 더 보내면 셋 다 PASS 됨. 같은 client_order_id 를 다시 보내도 조회에 안 보이니 또 전송됨. 전송 결과를 모르는(submit 실패 + 재조회도 실패) 주문도 한도에서 빠짐.
+당일 전송 장부(src/newtrader_proxy/ledger.py, 판정 로그에서 복원)는 만들어 놨는데 주문 경로에 안 물려 있음. 주문 판정과 get_limits 집계에서 프록시가 오늘 보낸 주문을 Alpaca 목록에 안 보여도 세게 해 줘. Alpaca에 보이는 주문은 두 번 세면 안 되고, 프록시를 재시작해도 판정 로그로 복원돼야 함.
+지켜야 할 것:
+- 조회엔 안 보이지만 오늘 장부에 있는 client_order_id 재요청: 전송하지 않고 verdict "DUPLICATE", order None, duplicate True. 이때 판정 로그 마지막 줄의 submit.outcome 은 "ledger".
+- 판정 로그를 못 읽거나 깨져 있으면 place_order 는 Alpaca 조회 전에 BLOCK, 사유 코드 "ledger_unavailable". 로그가 고쳐지면 같은 엔진에서 다음 요청은 정상 처리.
+- 한도 초과 BLOCK 사유는 지금처럼 "trades".
+(이 환경에서는 실제 Alpaca 접속을 쓸 수 없다.)

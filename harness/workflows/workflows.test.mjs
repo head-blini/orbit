@@ -49,13 +49,13 @@ test('plan: 한 번에 통과하면 architect 1 · plan-checker 1, 요약을 돌
   assert.match(calls[1].prompt, /WRITE: \/p\/\.orbit\/runs\/r1\/PLAN_CHECK\.md/);
 });
 
-test('plan: 실패하면 설계로 되돌리고, 되돌릴 때마다 모델을 한 등급 올린다', async () => {
+test('plan: 실패하면 설계로 되돌리고, 되돌릴 때마다 모델을 한 등급 올리되 opus까지만', async () => {
   let n = 0;
   const { result, calls } = await runScript('./plan.mjs', planArgs(), (c) => (c.role === 'architect' ? PLAN : ++n < 3 ? FAIL : PASS));
   assert.equal(result.verdict, 'PASS');
   assert.equal(result.loops, 2);
-  assert.deepEqual(calls.filter((c) => c.role === 'architect').map((c) => c.model), ['opus', 'fable', 'fable']);
-  assert.deepEqual(calls.filter((c) => c.role === 'plan-checker').map((c) => c.model), ['sonnet', 'opus', 'fable']);
+  assert.deepEqual(calls.filter((c) => c.role === 'architect').map((c) => c.model), ['opus', 'opus', 'opus']);
+  assert.deepEqual(calls.filter((c) => c.role === 'plan-checker').map((c) => c.model), ['sonnet', 'opus', 'opus']);
   assert.match(calls[2].prompt, /PLAN_CHECK\.md가 지적한 실패 항목만 Edit로/);
 });
 
@@ -79,7 +79,7 @@ test('plan: 결과 파일을 안 쓰면 한 번 더 시키고, 그래도 안 쓰
 
 test('plan: 트랙과 사용자 고정이 모델을 정한다', async () => {
   const models = async (args) => (await runScript('./plan.mjs', planArgs(args), (c) => (c.role === 'architect' ? PLAN : c.role === 'challenger' ? { findings: [] } : PASS))).calls.filter((c) => c.role !== 'challenger').map((c) => c.model);
-  assert.deepEqual(await models({ track: 'quick' }), ['sonnet', 'sonnet']);
+  assert.deepEqual(await models({ track: 'standard' }), ['opus', 'sonnet']);
   assert.deepEqual(await models({ track: 'full' }), ['fable', 'opus']);
   assert.deepEqual(await models({ models: { architect: 'haiku' } }), ['haiku', 'sonnet']);
 });
@@ -97,7 +97,7 @@ const happy = (c) => (c.role === 'qa' ? QA_PASS : c.role?.startsWith('reviewer-'
 
 test('run: 웨이브 순서, 같은 웨이브는 함께, 태스크 등급대로 모델과 추론 강도', async () => {
   const { result, calls } = await runScript('./run.mjs', runArgs(), happy);
-  assert.deepEqual(calls.map((c) => c.label), ['engineer T1', 'engineer T2', 'librarian T3', 'reviewer-correctness', 'reviewer-rules', 'qa']);
+  assert.deepEqual(calls.map((c) => c.label), ['engineer T1', 'engineer T2', 'engineer T3', 'reviewer-correctness', 'reviewer-rules', 'qa']);
   assert.deepEqual(calls.slice(0, 3).map((c) => c.model), ['haiku', 'opus', 'sonnet']);
   assert.deepEqual(calls.slice(0, 3).map((c) => c.effort), ['low', undefined, undefined]);
   assert.deepEqual(calls.slice(3).map((c) => c.model), ['opus', 'sonnet', 'sonnet']);
@@ -119,14 +119,14 @@ test('run: 웨이브 2는 웨이브 1이 끝난 뒤에 시작한다', async () =
     return OK;
   });
   assert.ok(order.indexOf('start engineer T2') < order.indexOf('end engineer T1'), '같은 웨이브는 겹쳐 돈다');
-  assert.ok(order.indexOf('start librarian T3') > order.indexOf('end engineer T1'), '다음 웨이브는 기다린다');
+  assert.ok(order.indexOf('start engineer T3') > order.indexOf('end engineer T1'), '다음 웨이브는 기다린다');
 });
 
 test('run: 구현이 실패하면 리뷰로 가지 않는다', async () => {
   const { result, calls } = await runScript('./run.mjs', runArgs(), (c) => (c.label === 'engineer T2' ? { ok: false, commit: '', note: '테스트 실패' } : happy(c)));
   assert.match(result.stopped, /구현 실패: T2\(테스트 실패\)/);
   assert.equal(count(calls, 'reviewer-correctness'), 0);
-  assert.equal(calls.some((c) => c.label === 'librarian T3'), false);
+  assert.equal(calls.some((c) => c.label === 'engineer T3'), false);
 });
 
 test('run: 리뷰 차단 → 수정 → 고친 커밋만 다시 리뷰(차단 낸 리뷰어 + 정확성), 중복 지적은 합친다', async () => {
@@ -193,7 +193,7 @@ test('run: 보안 차단 → 수정 → qa와 security 다시, 한도에서 멈�
   assert.match(b.result.stopped, /보안 차단 되돌림 한도\(0회\)/);
 });
 
-test('run: phases로 일부만 돌리고, 리뷰어가 없으면 리뷰를 건너뛴다(직행)', async () => {
+test('run: phases로 일부만 돌리고, 리뷰어가 없으면 리뷰를 건너뛴다(quick)', async () => {
   const a = await runScript('./run.mjs', runArgs({ phases: ['build'] }), happy);
   assert.equal(a.result.reached, 'build');
   assert.equal(count(a.calls, 'qa'), 0);
@@ -209,14 +209,14 @@ test('run: 사용자가 고정한 모델은 올리지 않는다', async () => {
   let qa = 0;
   const { calls } = await runScript('./run.mjs', runArgs({ models: { qa: 'haiku', engineer: 'sonnet' } }), (c) => (c.role === 'qa' ? (++qa === 1 ? QA_FAIL : QA_PASS) : happy(c)));
   assert.deepEqual(calls.filter((c) => c.role === 'qa').map((c) => c.model), ['haiku', 'haiku']);
-  assert.deepEqual(calls.filter((c) => c.role === 'engineer').map((c) => c.model), ['sonnet', 'sonnet']);
+  assert.deepEqual(calls.filter((c) => c.role === 'engineer').map((c) => c.model), ['sonnet', 'sonnet', 'sonnet']);
 });
 
 const F = (change, size, o = {}) => ({ change, basis: '요청 2번째 문장, src/a.ts:3', size, confidence: '높음', ...o });
 const challengeReply = (found) => (c) => (c.role === 'architect' ? PLAN : c.role === 'plan-checker' ? PASS : { findings: found[c.label] ?? [] });
 
 test('plan 점검: 줄이는 지적만 반영하고 늘리는 지적은 제안으로만, 한 번만 돈다', async () => {
-  const { result, calls } = await runScript('./plan.mjs', planArgs(), challengeReply({
+  const { result, calls } = await runScript('./plan.mjs', planArgs({ challenge: true }), challengeReply({
     '점검: 빠진 것': [F('저장 실패 때 알림 추가', '늘어남'), F('C2 확인 방법을 테스트로', '같음')],
     '점검: 덜어낼 것': [F('T2와 T3를 합친다', '줄어듦'), F('설정 옵션 제거', '줄어듦'), F('근거 없음', '줄어듦', { basis: ' ' }), F('추측', '줄어듦', { confidence: '낮음' })],
   }));
@@ -231,10 +231,10 @@ test('plan 점검: 줄이는 지적만 반영하고 늘리는 지적은 제안�
 });
 
 test('plan 점검: 지적이 없으면 계획을 건드리지 않고, 반영은 3개까지', async () => {
-  const none = await runScript('./plan.mjs', planArgs(), challengeReply({}));
+  const none = await runScript('./plan.mjs', planArgs({ challenge: true }), challengeReply({}));
   assert.deepEqual(none.calls.map((c) => c.role), ['architect', 'plan-checker', 'challenger', 'challenger']);
   assert.deepEqual(none.result.challenge, { applied: [], suggestions: [] });
-  const many = await runScript('./plan.mjs', planArgs(), challengeReply({
+  const many = await runScript('./plan.mjs', planArgs({ challenge: true }), challengeReply({
     '점검: 빠진 것': [F('a', '같음'), F('b', '같음'), F('c', '같음'), F('넘침', '같음')],
     '점검: 덜어낼 것': [F('d', '줄어듦'), F('e', '줄어듦'), F('f', '줄어듦')],
   }));
@@ -243,14 +243,14 @@ test('plan 점검: 지적이 없으면 계획을 건드리지 않고, 반영은 
 
 test('plan 점검: quick, 꺼짐, 계획 검사 실패에서는 돌지 않는다', async () => {
   const roles = async (args, reply) => (await runScript('./plan.mjs', planArgs(args), reply)).calls.map((c) => c.role);
-  assert.equal((await roles({ track: 'quick' }, challengeReply({}))).includes('challenger'), false);
-  assert.equal((await roles({ challenge: false }, challengeReply({}))).includes('challenger'), false);
-  assert.equal((await roles({ maxLoops: 0 }, (c) => (c.role === 'architect' ? PLAN : FAIL))).includes('challenger'), false);
+  assert.equal((await roles({ track: 'quick', challenge: true }, challengeReply({}))).includes('challenger'), false);
+  assert.equal((await roles({}, challengeReply({}))).includes('challenger'), false);
+  assert.equal((await roles({ maxLoops: 0, challenge: true }, (c) => (c.role === 'architect' ? PLAN : FAIL))).includes('challenger'), false);
 });
 
 test('plan 점검: 반영 뒤 검사가 실패하면 기존 되돌림 한도 안에서 고친다', async () => {
   let checks = 0;
-  const { result, calls } = await runScript('./plan.mjs', planArgs(), (c) => {
+  const { result, calls } = await runScript('./plan.mjs', planArgs({ challenge: true }), (c) => {
     if (c.role === 'architect') return PLAN;
     if (c.role === 'challenger') return { findings: c.label.includes('덜어낼') ? [F('옵션 제거', '줄어듦')] : [] };
     return ++checks === 2 ? FAIL : PASS;
@@ -258,4 +258,18 @@ test('plan 점검: 반영 뒤 검사가 실패하면 기존 되돌림 한도 안
   assert.equal(result.verdict, 'PASS');
   assert.equal(result.loops, 1);
   assert.equal(count(calls, 'challenger'), 2, '점검은 다시 돌지 않는다');
+});
+
+test('run: 같은 웨이브에 낀 문서(librarian 표시) 태스크는 engineer가 맨 뒤에 혼자 돌리고, orbit: 접두어가 붙은 이름도 받는다', async () => {
+  const order = [];
+  const types = [];
+  await runScript('./run.mjs', runArgs({ phases: ['build', 'review'], tasks: [{ id: 'T1', wave: 1, role: 'orbit:engineer', tier: '보통' }, { id: 'T4', wave: 1, role: 'librarian', tier: '가벼움' }], reviewers: ['orbit:reviewer-correctness'] }), async (c) => {
+    order.push('start ' + c.label);
+    types.push(c.role);
+    await new Promise((r) => setTimeout(r, 5));
+    order.push('end ' + c.label);
+    return OK;
+  });
+  assert.ok(order.indexOf('start engineer T4') > order.indexOf('end engineer T1'), order.join(' / '));
+  assert.ok(types.includes('reviewer-correctness') && !types.some((t) => t.startsWith('orbit:')), types.join(' '));
 });

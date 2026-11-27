@@ -5,21 +5,22 @@ export const meta = {
   phases: [{ title: '설계' }, { title: '계획 검사' }, { title: '점검' }],
 }
 // args: { run, track, runDir, goal, read: [경로…], maxLoops, models: { 역할: 모델 }, rules: '사용자 팀 규칙' }
-//       challenge: false면 자기 점검을 건너뛴다(quick은 늘 건너뛴다)
+//       challenge: true일 때만 자기 점검을 돈다(기본은 끔. 실측: 계획 단계 비용이 0.19M → 0.46M로 늘고 일이 커졌다)
 // 돌려주는 것: { verdict, loops, stopped, tasks, criteria, failures, challenge: { applied, suggestions } }
 // 파일은 역할 에이전트가 쓴다(PLAN.md는 architect, PLAN_CHECK.md는 plan-checker). 이 스크립트는 순서와 반복만 정한다.
 // 판정의 최종 근거는 Lead가 뒤에 실행하는 체크포인트 확인(check plan)이다.
 const A = args ?? {}
 const D = A.runDir
 const TIERS = ['haiku', 'sonnet', 'opus', 'fable'] // 가벼움 · 보통 · 어려움 · 최상
-const up = (m, n) => TIERS[Math.min(TIERS.length - 1, Math.max(0, TIERS.indexOf(m)) + n)]
+// 최상(fable)은 사용량이 제한돼 있다: full 트랙의 architect만 쓰고, 나머지는 되돌아와도 opus가 끝이다.
+const up = (m, n, cap = 'opus') => TIERS[Math.min(TIERS.indexOf(cap), Math.max(0, TIERS.indexOf(m)) + n)]
 // 모델 고르기: 사용자가 team.yaml로 고정했으면 그 값. 아니면 트랙에 맞춘 기본에서, 되돌아올 때마다 한 등급 올린다.
 const BASE = {
-  architect: A.track === 'full' ? 'fable' : A.track === 'quick' ? 'sonnet' : 'opus',
+  architect: A.track === 'full' ? 'fable' : 'opus',
   'plan-checker': A.track === 'full' ? 'opus' : 'sonnet',
-  challenger: A.track === 'full' ? 'fable' : 'opus',
+  challenger: 'opus',
 }
-const pick = (role, attempt = 0) => A.models?.[role] ?? up(BASE[role], attempt)
+const pick = (role, attempt = 0) => A.models?.[role] ?? up(BASE[role], attempt, role === 'architect' && A.track === 'full' ? 'fable' : 'opus')
 const handoff = (role, goal, read, write, done) =>
   [
     `RUN: ${A.run}   TRACK: ${A.track}`,
@@ -139,7 +140,7 @@ const FINDING = {
   required: ['findings'],
 }
 const challenge = { applied: [], suggestions: [] }
-if (!stopped && check?.verdict === 'PASS' && A.track !== 'quick' && A.challenge !== false) {
+if (!stopped && check?.verdict === 'PASS' && A.track !== 'quick' && A.challenge === true) {
   phase('점검')
   const LENSES = ['빠진 것', '덜어낼 것']
   const res = await parallel(

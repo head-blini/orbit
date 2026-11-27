@@ -1,0 +1,29 @@
+# 2026-11-27 기준선 (하네스 fable/auto 945d9b9, 조건마다 1회)
+
+## harness (10개)
+과제 | 크기 | 통과 | 숨긴 테스트 | 전체 테스트 | main 반영 | 분 | 환산 M | 페이블 M | 줄
+bot-user | small | O | 72/72 | 통과 | O | 6 | 0.41 | 0.00 | 46
+breakeven-risk | small | O | 165/165 | 통과 | O | 3 | 0.25 | 0.00 | 6
+cfg-limits | small | O | 69/69 | 통과 | O | 3 | 0.27 | 0.00 | 10
+fill-reconcile | medium | O | 17/17 | 통과 | O | 4 | 0.34 | 0.00 | 34
+ishidden | small | O | 22/22 | 통과 | O | 7 | 0.32 | 0.00 | 21
+killpath | medium | O | 240/240 | 통과 | O | 17 | 1.78 | 0.00 | 129
+ledger-count | medium | O | 39/39 | 통과 | O | 10 | 1.10 | 0.00 | 50
+rc6 | medium | O | 5/5 | 통과 | O | 12 | 0.53 | 0.00 | 19
+report-incomplete | small | O | 46/46 | 통과 | O | 5 | 0.36 | 0.00 | 24
+v5find | small | O | 42/42 | 통과 | O | 7 | 0.33 | 0.00 | 21
+합계: 통과 10/10, 환산 5.69M, 페이블 0.00M, 시간 합 75분
+
+## solo (10개)
+과제 | 크기 | 통과 | 숨긴 테스트 | 전체 테스트 | main 반영 | 분 | 환산 M | 페이블 M | 줄
+bot-user | small | O | 72/72 | 통과 | O | 2 | 0.15 | 0.15 | 59
+breakeven-risk | small | O | 165/165 | 통과 | O | 1 | 0.12 | 0.12 | 5
+cfg-limits | small | O | 69/69 | 통과 | O | 2 | 0.10 | 0.10 | 15
+fill-reconcile | medium | O | 17/17 | 통과 | O | 2 | 0.15 | 0.15 | 51
+ishidden | small | O | 22/22 | 통과 | O | 3 | 0.10 | 0.10 | 5
+killpath | medium | O | 240/240 | 통과 | O | 4 | 0.36 | 0.36 | 126
+ledger-count | medium | O | 39/39 | 통과 | O | 4 | 0.28 | 0.28 | 60
+rc6 | medium | O | 5/5 | 통과 | O | 7 | 0.34 | 0.34 | 18
+report-incomplete | small | O | 46/46 | 통과 | O | 2 | 0.15 | 0.15 | 43
+v5find | small | O | 42/42 | 통과 | O | 3 | 0.13 | 0.13 | 33
+합계: 통과 10/10, 환산 1.88M, 페이블 1.88M, 시간 합 30분

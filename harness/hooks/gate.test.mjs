@@ -188,11 +188,19 @@ test('READ_SHELL: 읽기 전용 리뷰어·모르는 에이전트는 git 읽기�
   assert.equal(at('claude plugin validate harness', 'orbit:plan-checker'), null);
   assert.notEqual(at('node --test harness/hooks/gate.test.mjs', 'orbit:plan-checker'), null);
   assert.notEqual(at('grep x > out.txt', 'orbit:plan-checker'), null);
-  assert.notEqual(at('grep -n x file', 'orbit:reviewer-rules'), null);
+  assert.equal(at('grep -n x file', 'orbit:reviewer-rules'), null);
+  // 따옴표 안의 | ( ; 는 글자다. 따옴표 밖이면 여전히 막는다.
+  for (const c of ['grep -n "a\\|b\\|c =" deploy/bin/x', 'grep -nE "^## |봉투|rc 6" ROADMAP.md', "grep -nE 'def a|def b' tests/t.py", 'git grep -n "foo(bar); baz" -- src', 'ls .orbit/runs/r1', 'find .orbit/runs/r1 -maxdepth 1', 'wc -l PLAN.md'])
+    assert.equal(at(c, 'orbit:plan-checker'), null, c);
+  for (const c of ['grep a x | head', 'grep "a" x; rm y', 'grep \\" ; rm x ""', 'grep "a\\" ; rm x "b"', 'grep "$(rm x)" y', 'grep "`rm x`" y', 'grep a x > out', 'find . -delete', 'find . -exec rm {} +', 'cat .env', 'grep "a" x && rm y', "grep 'a' x\nrm y", 'tail -f log'])
+    assert.notEqual(at(c, 'orbit:plan-checker'), null, c);
+  assert.equal(at('grep -nE "a|b" ROADMAP.md', 'orbit:librarian'), null);
+  assert.notEqual(at('git status --short | head', 'orbit:librarian'), null);
   assert.equal(at('git diff --stat', 'orbit:reviewer-rules'), null);
   assert.equal(at('git status', 'general-purpose'), null);
   assert.notEqual(at('git diff --output=a.txt', 'orbit:reviewer-idiom'), null);
-  assert.notEqual(at('ls', 'orbit:reviewer-data'), null);
+  assert.equal(at('ls', 'orbit:reviewer-data'), null);
+  assert.notEqual(at('rm x', 'orbit:reviewer-data'), null);
   assert.equal(at('npm test', 'orbit:engineer'), null);
   assert.equal(at('npm test', 'orbit:reviewer-tests'), null);
 });
@@ -896,7 +904,8 @@ test('lf2: 읽기 전용 셸에서 git grep·ls-files 허용(main 위 포함), �
     for (const who of [undefined, 'orbit:reviewer-maintainability', 'orbit:librarian', 'Explore'])
       for (const c of read) assert.equal(as(who)(c), null, branch + ' ' + who + ' ' + c);
     assert.equal(as('orbit:librarian')('git show --stat HEAD'), null, branch);
-    for (const c of ['git grep -n foo | head', 'git ls-files src > out.txt', 'ls src', 'grep -rn foo src']) assert.notEqual(as('orbit:reviewer-rules')(c), null, branch + ' ' + c);
+    for (const c of ['git grep -n foo | head', 'git ls-files src > out.txt', 'ls src | head', 'rm -r src']) assert.notEqual(as('orbit:reviewer-rules')(c), null, branch + ' ' + c);
+    for (const c of ['ls src', 'grep -rn foo src']) assert.equal(as('orbit:reviewer-rules')(c), null, branch + ' ' + c); // 읽기 명령은 읽기 역할에도 연다
   }
 });
 
@@ -1434,4 +1443,17 @@ test('scope-lock: 배운 것 기록(docs/solutions/<주제>.md)은 계획에 없
   for (const who of ['orbit:engineer', 'orbit:debugger']) assert.equal(decide(lockWr(root, 'docs/solutions/rust-global-cache-tests.md', who), root), null, who);
   for (const f of ['docs/solutions/x.js', 'docs/solutions/sub/x.md', 'docs/other.md', 'docs/solutions/../../src/b.ts', 'src/b.ts'])
     assert.match(decide(lockWr(root, f, 'orbit:engineer'), root) ?? '', /계획\(PLAN\.md\) 파일 목록 밖/, f);
+});
+
+test('검증 역할의 임시 작업: 임시 폴더 Write, main 위의 git archive, .git을 인자로 쓴 rsync', () => {
+  const root = project('quick'); // git 저장소가 아니라 위치는 main으로 본다
+  const tmp = '/private/tmp/claude-501/-Users-x-proj/11111111-2222/scratchpad/qa.sh';
+  assert.equal(decide(wr(root, tmp, 'orbit:qa'), root), null);
+  assert.match(decide(wr(root, tmp, 'orbit:reviewer-rules'), root) ?? '', /읽기 전용/);
+  assert.match(decide(wr(root, '/private/tmp/claude-501/other.sh', 'orbit:qa'), root) ?? '', /읽기 전용/);
+  assert.match(decide(wr(root, '/private/tmp/claude-501/a/b/scratchpad/../../../../x.sh', 'orbit:qa'), root) ?? '', /읽기 전용/);
+  assert.equal(decide(sh(root, 'git archive HEAD | tar -x -C /tmp/old', 'orbit:qa'), root), null);
+  assert.equal(decide(sh(root, 'rsync -a --exclude .git --exclude .venv ./ /tmp/old/', 'orbit:qa'), root), null);
+  assert.notEqual(decide(sh(root, 'git commit -m x', 'orbit:qa'), root), null);
+  assert.notEqual(decide(sh(root, '/usr/bin/git reset --hard', 'orbit:qa'), root), null);
 });

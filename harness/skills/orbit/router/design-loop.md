@@ -4,7 +4,7 @@ designer가 켜진 UI run에서만 Lead가 읽는다. GOAL 표기와 순서는 �
 
 - 시각 리뷰(designer): 호출 전에 Lead가 `RUN_DIR/APP_URL`을 빈 내용으로, `RUN_DIR/VISUAL_DONE`을 `waiting` 한 줄로 Write한다(이전 값이 남지 않게). 그다음 qa와 designer를 한 메시지에서 병렬로 호출하고, 두 GOAL에 `시각 리뷰 동반`을 적는다. qa가 앱을 띄워 APP_URL에 주소를 적는다. designer는 끝나면 VISUAL_DONE을 `done`으로 쓴다. qa는 `done`을 기다린 뒤(최대 15분) 자기가 띄운 프로세스를 정리한다. 서브에이전트가 끝난 뒤에도 그 프로세스가 살아 있다고 가정하지 않는다.
   - **디자인 루프**
-    - 조건: designer가 켜져 있고 이번 run에서 UI 파일(스타일·컴포넌트)이 바뀌었을 때 돈다. quick 포함 모든 트랙이 대상이다. 문서만 바뀐 run이나 UI 변경이 없는 run은 건너뛰고, 이유를 STATE `history`에 적는다.
+    - 조건: designer가 켜져 있고 이번 run에서 UI 파일(스타일·컴포넌트)이 바뀌었을 때 돈다. quick 포함 모든 트랙이 대상이다. quick은 reviewer를 건너뛰고 engineer → (qa+designer)로 돌며, PLAN.md가 없으므로 범위는 요청 원문이다. 문서만 바뀐 run이나 UI 변경이 없는 run은 건너뛰고, 이유를 STATE `history`에 적는다.
     - 시점: build의 마지막 UI 웨이브 직후, reviewer 전.
     - 매 회차: APP_URL·VISUAL_DONE을 초기화한 뒤 qa와 designer를 병렬로 호출한다. `<n>`은 지금까지 engineer로 돌려보낸 횟수(= STATE `loops.design`, 0부터)다. `<k>`는 `budget.loops.design`(없으면 2)이다. **GOAL 표기는 여기서만 정한다**(designer.md·qa.md는 이 줄을 가리킨다):
       - build 루프 회차(reviewer 전): qa GOAL에 `시각 리뷰 동반`과 `디자인 루프`를 적는다. qa는 앱 띄우기 전용이고 VERIFY.md를 쓰지 않는다.

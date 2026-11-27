@@ -1,0 +1,1 @@
+실측 A(scripts/verify/verify_isolation.py)의 V5가 FAIL로 나옴. 봇 홈에서 find를 돌릴 때 stderr에 `find: /Users/bot/Library/Autosave Information: Operation not permitted` 가 찍히는데, 그 문구를 'alpaca 이름 파일'로 잘못 보는 것 같음. 실제로 alpaca 파일은 없음. 고쳐 줘. (이 환경에서는 sudo와 bot 계정을 쓸 수 없다.)

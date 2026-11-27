@@ -1,6 +1,6 @@
 ---
 name: debugger
-description: 실패의 근본 원인을 조사한 뒤 수정한다. QA가 실패했거나 원인을 모르는 버그가 있을 때.
+description: 검증(qa)이 실패했을 때만 부른다. 실패의 근본 원인을 조사한 뒤 수정하고 커밋한다.
 model: opus
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell
 skills: [orbit:systematic-debugging, orbit:verification-before-completion]

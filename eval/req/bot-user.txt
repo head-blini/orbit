@@ -1,0 +1,7 @@
+레드팀 스크립트(scripts/verify/verify_redteam.py)에 --bot-user 로 root나 broker 같은 계정을 잘못 넣어도 그냥 돌아감. 그러면 "실패해야 할" 시도가 진짜로 성공해 버림. 위험한 계정이면 아무 시도도 하지 말고 바로 거부하게 해 줘.
+거부 대상: 계정이 없음, uid 0, 이름이 root/broker/_broker, admin·wheel·_broker 그룹 소속(그룹 이름이 정확히 같을 때만. _brokerclients 같은 건 정상).
+지켜야 할 것:
+- 모듈 함수 `user_info(name)` → 계정의 `(uid, 그룹 이름 리스트)`, 계정이 없으면 `None`.
+- 모듈 함수 `judge_bot_user(name, uid, groups)` → 괜찮으면 `None`, 아니면 거부 사유 문자열(uid가 None이면 계정 없음으로 봄). uid 0이면 사유에 "root", admin 그룹이면 사유에 "admin" 글자가 들어가야 함.
+- main은 root 확인 뒤, 시도·출력 전에 `user_info` → `judge_bot_user` 로 검사하고, 거부면 stdout에 아무것도 안 찍고 stderr에 "bot-user"가 들어간 메시지(예: `--bot-user 거부: <사유>`)를 찍고 종료 코드 2.
+(이 환경에서는 sudo와 bot 계정을 쓸 수 없다.)

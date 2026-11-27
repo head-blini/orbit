@@ -28,7 +28,7 @@ DONE WHEN: <끝났다고 볼 조건>
 
 ## 보고 길이
 
-**[REPORT-30]** 서브에이전트의 최종 메시지는 30줄 이내로 쓴다. 상세는 산출물 파일(SUMMARY.md, DEBUG.md 등)에 두고 메시지에는 파일 경로와 핵심 결과만 적는다. Lead는 호출 프롬프트의 DONE WHEN에 이 제한을 적어 넘긴다.
+**[REPORT-30]** 서브에이전트의 최종 메시지는 30줄 이내로 쓴다. 상세는 산출물 파일(VERIFY.md, DEBUG.md 등)에 두고 메시지에는 파일 경로와 핵심 결과만 적는다. Lead는 호출 프롬프트의 DONE WHEN에 이 제한을 적어 넘긴다.
 
 ## 누가 무엇을 읽고 쓰는가
 
@@ -40,7 +40,7 @@ DONE WHEN: <끝났다고 볼 조건>
 | data | BRIEF.md, 스키마·마이그레이션 파일 | DATA.md(스키마 변경·마이그레이션 계획·롤백 방법) |
 | architect | BRIEF.md, DESIGN.md, DATA.md, RESEARCH.md, 코드 | PLAN.md |
 | plan-checker | BRIEF.md, BRIEF 요구 추적표가 가리키는 요구 문서 원문, DESIGN.md, DATA.md, PLAN.md | PLAN_CHECK.md |
-| engineer | PLAN.md의 자기 태스크 | 코드 + 커밋, 최종 메시지로 SUMMARY 내용 |
+| engineer | PLAN.md의 자기 태스크(quick은 GOAL의 요청 원문) | 코드 + 커밋. 결과는 최종 메시지(파일 없음) |
 | debugger | VERIFY.md의 실패, 코드 | 수정 + DEBUG.md |
 | reviewer-correctness · reviewer-tests | PLAN.md, run 브랜치 diff | `reviews/<역할>.md`(Lead가 REVIEW.md로 병합), 최종 메시지는 경로와 차단 요약 |
 | reviewer-maintainability · reviewer-rules | PLAN.md, run 브랜치 diff | Write 없음. 최종 메시지로 반환(Lead가 REVIEW.md로 병합). 30줄을 넘으면 차단·수정 권고부터, 남은 참고는 건수만 |
@@ -52,7 +52,7 @@ DONE WHEN: <끝났다고 볼 조건>
 | lead | 모든 산출물 | STATE.json, REVIEW.md, `.orbit/current`, 시각 리뷰·디자인 루프 회차마다 `APP_URL`·`VISUAL_DONE` 초기화, 리뷰 전 correctness·tests의 `reviews/<역할>.md` 비우기 |
 
 - 역할별 쓰기 주체는 관문이 강제한다. PLAN_CHECK.md는 plan-checker, VERIFY.md는 qa, SECURITY.md는 security, profile.json은 researcher만 쓴다. team.yaml은 어떤 에이전트도 못 쓴다.
-- engineer는 파일 대신 **최종 메시지**로 결과를 돌려준다(worktree에서는 RUN_DIR에 쓸 수 없을 수 있다). Lead가 받아서 `tasks/<task>/SUMMARY.md`로 저장한다. 내용은 고치지 않고 그대로 옮긴다. reviewer-correctness·reviewer-tests는 상세를 `reviews/<역할>.md`에 쓰고, 나머지 reviewer는 최종 메시지로 돌려준다. Lead가 그 파일과 메시지를 gate 스킬의 병합 규칙으로 REVIEW.md에 합친다.
+- engineer는 결과 파일을 쓰지 않는다(Claude Code가 서브에이전트의 보고 파일 쓰기를 거부한다. 실측: 12번 중 12번 막혀 Lead가 받아 적었다). 결과는 최종 메시지로만 내고, Lead도 받아 적지 않는다. 뒤 역할(리뷰어·qa)은 커밋과 diff를 직접 본다. reviewer-correctness·reviewer-tests는 상세를 `reviews/<역할>.md`에 쓰고, 나머지 reviewer는 최종 메시지로 돌려준다. Lead가 그 파일과 메시지를 gate 스킬의 병합 규칙으로 REVIEW.md에 합친다.
 - 판정이 필요한 산출물(PLAN_CHECK, REVIEW, VERIFY, SECURITY)은 마지막 줄을 `VERDICT: PASS` 또는 `VERDICT: FAIL`로 끝낸다. 관문 스크립트가 이 줄을 읽는다.
 
 ## 산출물 최소 형식
@@ -62,7 +62,7 @@ DONE WHEN: <끝났다고 볼 조건>
 - **DESIGN.md**: 사용자 흐름 / 화면과 상태(빈·로딩·에러) / 사용할 디자인 토큰 / 접근성 기준 / 열린 질문.
 - **DATA.md**: 스키마 변경 / 마이그레이션 계획(순서, 소요·잠금 예상) / 롤백 방법 / 데이터 무결성·백업 / 실행 승인 필요 여부.
 - **PLAN.md**: 목표 / 완료 기준 표(id, 기준, 종류 `명령`·`화면`·`사람`, 확인 방법, 기대 결과, 태스크) / 설계 요지 / 태스크 표(id, 할 일, 파일 경로, 검증 방법, 등급, 웨이브, 의존) / 위험. 파일 칸은 저장소 루트 기준 상대 경로를 백틱으로 감싸 쉼표로 나열하고, 폴더는 `/`로 끝내며, 구분자는 `/`만 쓰고(`\`·`~` 금지) 글롭 문자(`*?[]{}`)·절대 경로·드라이브 문자·`..`는 쓰지 않는다. 파일 칸 표는 태스크 표 하나만 두고 표 줄은 `|`로 시작한다. Edit·Write로 손댈 파일은 모두 적는다.
-- **SUMMARY.md**: 바꾼 파일 / 커밋 해시 / 실행한 검증 명령과 출력 / 계획과 달라진 점.
+- **engineer 최종 메시지**: 바꾼 파일 / 커밋 해시 / 실행한 검증 명령과 출력 / 계획과 달라진 점.
 - **RELEASE.md**: 배포 대상 / 절차 / 검증 / 롤백 방법 / 필요한 사람 승인.
-- **VERIFY.md**: 완료 기준 행마다(표가 없으면 성공 기준마다) — 실행한 명령, 출력(코드 블록), 결과(통과·실패·미검증·사람 확인 대기). 출력 없는 "확인함"은 무효.
+- **VERIFY.md**: 완료 기준 행마다(표가 없으면 성공 기준마다) — 실행한 명령, 출력(``` 코드 블록. 하나도 없으면 체크포인트가 FAIL로 본다), 결과(통과·실패·미검증·사람 확인 대기). 출력 없는 "확인함"은 무효.
 - **USER_CHECK.md**: 완료 기준의 `사람` 행마다 — 행 id / 따라 할 단계 / 볼 것 / 잘 됐을 때 보이는 것.
